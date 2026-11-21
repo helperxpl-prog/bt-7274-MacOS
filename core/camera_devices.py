@@ -152,9 +152,17 @@ def list_cameras(force_refresh: bool = False) -> list[dict[str, Any]]:
     if not cameras:
         try:
             import cv2
+            import sys
 
+            cap_backend = (
+                getattr(cv2, "CAP_AVFOUNDATION", cv2.CAP_ANY)
+                if sys.platform == "darwin"
+                else getattr(cv2, "CAP_DSHOW", cv2.CAP_ANY)
+                if sys.platform == "win32"
+                else cv2.CAP_ANY
+            )
             for i in range(4):
-                cap = cv2.VideoCapture(i)
+                cap = cv2.VideoCapture(i, cap_backend)
                 if cap.isOpened():
                     cameras.append({"index": i, "name": f"Camera {i}", "path": str(i)})
                     cap.release()
@@ -164,7 +172,10 @@ def list_cameras(force_refresh: bool = False) -> list[dict[str, Any]]:
 
     # Final fallback if absolutely nothing responds
     if not cameras:
-        cameras = [{"index": 0, "name": "Default Camera (/dev/video0)", "path": "/dev/video0"}]
+        import sys
+        default_label = "Default Camera" if sys.platform in ("darwin", "win32") else "Default Camera (/dev/video0)"
+        dev_path = "0" if sys.platform in ("darwin", "win32") else "/dev/video0"
+        cameras = [{"index": 0, "name": default_label, "path": dev_path}]
 
     cameras.sort(key=lambda c: c["index"])
 

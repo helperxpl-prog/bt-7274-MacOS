@@ -90,7 +90,28 @@ def _compress(img_bytes: bytes, source_format: str = "PNG") -> tuple[bytes, str]
 
 
 def _capture_screen() -> tuple[bytes, str]:
-    """Capture screen cleanly, using native KDE spectacle/grim on Wayland with mss fallback."""
+    """Capture screen cleanly, using native macOS screencapture or KDE spectacle/grim on Wayland with mss fallback."""
+    # 0. Native macOS screencapture
+    if sys.platform == "darwin" or shutil.which("screencapture"):
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
+                tmp_path = tf.name
+            res = subprocess.run(["screencapture", "-x", "-m", tmp_path], capture_output=True, timeout=3.0)
+            if res.returncode == 0 and os.path.exists(tmp_path) and os.path.getsize(tmp_path) > 1000:
+                with open(tmp_path, "rb") as f:
+                    png_data = f.read()
+                try:
+                    os.unlink(tmp_path)
+                except Exception:
+                    pass
+                return _compress(png_data, "PNG")
+        except Exception as e:
+            if 'tmp_path' in locals() and os.path.exists(tmp_path):
+                try:
+                    os.unlink(tmp_path)
+                except Exception:
+                    pass
+
     # 1. Native KDE Plasma 6 Wayland (spectacle)
     if shutil.which("spectacle"):
         try:
@@ -155,11 +176,10 @@ def _cv2_backend() -> int:
     """Return the best OpenCV camera backend for the current OS."""
     if not _CV2:
         return 0
-    os_name = _get_os()
-    if os_name == "windows":
-        return cv2.CAP_DSHOW
-    if os_name == "mac":
-        return cv2.CAP_AVFOUNDATION
+    if sys.platform == "darwin" or _get_os() in ("mac", "darwin"):
+        return getattr(cv2, "CAP_AVFOUNDATION", cv2.CAP_ANY)
+    if sys.platform == "win32" or _get_os() == "windows":
+        return getattr(cv2, "CAP_DSHOW", cv2.CAP_ANY)
     return cv2.CAP_ANY
 
 
