@@ -152,7 +152,7 @@ def save_fish_audio_config(api_key: str, voice_id: str) -> None:
 
 
 def get_wake_word_enabled() -> bool:
-    """Whether local wake-word gating is on (assistant sleeps until 'Hey Jarvis')."""
+    """Whether local wake-word gating is on (assistant sleeps until 'Hey BT')."""
     return load_api_keys().get("wake_word_enabled", False)
 
 
@@ -453,4 +453,4 @@ def get_hud_style() -> str:
 def save_hud_style(style: str) -> None:
     """Persist the selected HUD visual style ('face' or 'core')."""
     s = "core" if str(style).strip().lower() == "core" else "face"
-    _patch_config(hud_style=s)
+    _patch_config(hud_style=s)

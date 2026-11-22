@@ -58,9 +58,9 @@ run_test("Memory Manager", test_memory_manager)
 def test_avatar():
     from core import viseme
     # Verify text_to_visemes works
-    seq = viseme.text_to_visemes("Hello Jarvis")
+    seq = viseme.text_to_visemes("Hello BT")
     assert len(seq) > 0, "Viseme sequence is empty"
-    print(f"    (Generated {len(seq)} viseme frames for 'Hello Jarvis')")
+    print(f"    (Generated {len(seq)} viseme frames for 'Hello BT')")
 
 run_test("Avatar & Viseme Engine", test_avatar)
 

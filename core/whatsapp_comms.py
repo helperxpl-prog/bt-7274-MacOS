@@ -70,7 +70,7 @@ def resolve_contact(contact: str) -> Tuple[str, bool]:
         "my number", "my own number", "my own chat", "my chat",
         "notes to self", "saved messages", "message myself",
         "to myself", "to me", "to self", "to you",
-        "bt", "bt-7274", "bt7274", "jarvis", "assistant", "ai",
+        "bt", "bt-7274", "bt7274", "assistant", "ai",
         "you/myself", "myself/you"
     }
 

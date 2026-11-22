@@ -48,7 +48,7 @@ import sounddevice as sd
 import numpy as np
 from google import genai
 from google.genai import types
-from ui import JarvisUI, BTUI
+from ui import BTUI
 from memory.memory_manager import (
     load_memory, update_memory, format_memory_for_prompt,
     save_session_summary, pop_last_session,
@@ -351,7 +351,7 @@ TOOL_DECLARATIONS = [
     # handling is woven into live-session state — vision capture/injection,
     # camera stream, memory writes, the monitor engine, and shutdown. All other
     # tools live in their own action file and are auto-discovered by
-    # core.action_loader (see JarvisLive.__init__).
+    # core.action_loader (see BTLive.__init__).
     {
         "name": "system_status",
         "description": (
@@ -1435,7 +1435,7 @@ class BTLive:
                     self.ui.close_all_news()
                     result = "News command executed."
 
-            elif name in ("shutdown_bt", "shutdown_jarvis"):
+            elif name in ("shutdown_bt",):
                 self.ui.write_log("SYS: Shutdown initiated.")
                 async def _do_shutdown():
                     try:
@@ -2547,7 +2547,7 @@ class BTLive:
             await asyncio.sleep(delay)
 
 # Backward-compatible alias
-JarvisLive = BTLive
+BTApp = BTLive  # Live controller alias
 
 def main():
     ui = BTUI("face.png")

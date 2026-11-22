@@ -189,8 +189,8 @@ def qcol(h: str, a: int = 255) -> QColor:
     c = QColor(h); c.setAlpha(a); return c
 
 
-def _play_jarvis_hologram_sound():
-    """Synthesize and play an instant JARVIS holographic sci-fi opening sweep."""
+def _play_bt_hologram_sound():
+    """Synthesize and play an instant BT holographic sci-fi opening sweep."""
     def _synth():
         try:
             if _OS == "Windows":
@@ -218,11 +218,11 @@ def _play_jarvis_hologram_sound():
                 winsound.PlaySound(header + bytes(data), winsound.SND_MEMORY | winsound.SND_ASYNC)
         except Exception:
             pass
-    threading.Thread(target=_synth, daemon=True, name="jarvis-holo-sound").start()
+    threading.Thread(target=_synth, daemon=True, name="bt-holo-sound").start()
 
 
-def _play_jarvis_transition_sound():
-    """Synthesize and play an epic JARVIS holographic fullscreen transition sweep & chime."""
+def _play_bt_transition_sound():
+    """Synthesize and play an epic BT holographic fullscreen transition sweep & chime."""
     def _synth():
         try:
             if _OS == "Windows":
@@ -252,7 +252,7 @@ def _play_jarvis_transition_sound():
                 winsound.PlaySound(header + bytes(data), winsound.SND_MEMORY | winsound.SND_ASYNC)
         except Exception:
             pass
-    threading.Thread(target=_synth, daemon=True, name="jarvis-trans-sound").start()
+    threading.Thread(target=_synth, daemon=True, name="bt-trans-sound").start()
 
 
 
@@ -596,7 +596,7 @@ class HudCanvas(QWidget):
                 "h": card_h,
                 "side": side,
             })
-        _play_jarvis_hologram_sound()
+        _play_bt_hologram_sound()
         self.show_gesture_feedback(f"◈ {len(self.floating_news)} NEWS WIDGETS SPAWNED")
         self.update()
 
@@ -614,7 +614,7 @@ class HudCanvas(QWidget):
             self.floating_news.clear()
             self._over_trash = False
             self._drag_card = None
-            _play_jarvis_hologram_sound()
+            _play_bt_hologram_sound()
             self.show_gesture_feedback("◈ INTEL DISPOSED IN TRASH 🗑️")
             self.update()
             return
@@ -624,7 +624,7 @@ class HudCanvas(QWidget):
             if rx <= px <= rx + rw and ry <= py <= ry + rh:
                 if px >= rx + rw - 22 and py <= ry + 22:
                     self.floating_news.remove(card)
-                    _play_jarvis_hologram_sound()
+                    _play_bt_hologram_sound()
                     self.show_gesture_feedback("◈ NEWS CARD CLOSED ✕")
                     self.update()
                     return
@@ -665,7 +665,7 @@ class HudCanvas(QWidget):
             self._drag_card = None
             W, H = self.width(), self.height()
             if px <= 165 and H - 110 <= py <= H - 60:
-                _play_jarvis_transition_sound()
+                _play_bt_transition_sound()
                 self.show_gesture_feedback("◈ EXPANDED FULLSCREEN 📂")
                 if callable(getattr(self, 'on_card_open_fullscreen', None)):
                     self.on_card_open_fullscreen(card)
@@ -676,7 +676,7 @@ class HudCanvas(QWidget):
             elif px >= W - 148 and H - 110 <= py <= H - 60:
                 if card in self.floating_news:
                     self.floating_news.remove(card)
-                _play_jarvis_hologram_sound()
+                _play_bt_hologram_sound()
                 self.show_gesture_feedback("◈ DISPOSED IN TRASH 🗑️")
                 self._over_open = False
                 self._over_trash = False
@@ -687,7 +687,7 @@ class HudCanvas(QWidget):
             if self._drag_start_pos:
                 dist = math.hypot(px - self._drag_start_pos[0], py - self._drag_start_pos[1])
                 if dist < 6.0:
-                    _play_jarvis_hologram_sound()
+                    _play_bt_hologram_sound()
                     if callable(getattr(self, 'on_card_click', None)):
                         self.on_card_click(card)
             self.update()
@@ -709,14 +709,14 @@ class HudCanvas(QWidget):
                 card = self._drag_card
                 self._drag_card = None
                 if px <= 165 and H - 110 <= py <= H - 60:
-                    _play_jarvis_transition_sound()
+                    _play_bt_transition_sound()
                     self.show_gesture_feedback("◈ EXPANDED FULLSCREEN 📂")
                     if callable(getattr(self, 'on_card_open_fullscreen', None)):
                         self.on_card_open_fullscreen(card)
                 elif px >= W - 148 and H - 110 <= py <= H - 60:
                     if card in self.floating_news:
                         self.floating_news.remove(card)
-                    _play_jarvis_hologram_sound()
+                    _play_bt_hologram_sound()
                     self.show_gesture_feedback("◈ DISPOSED IN TRASH 🗑️")
                 self._over_open = False
                 self._over_trash = False
@@ -2283,7 +2283,7 @@ class LogWidget(QTextEdit):
         tl = self._text.lower()
         _ai_pfx = f"{self._ai_name_lc}:"
         if   tl.startswith("you:"):                                                    self._tag = "you"
-        elif tl.startswith(_ai_pfx) or tl.startswith("bt:") or tl.startswith("jarvis:"): self._tag = "ai"
+        elif tl.startswith(_ai_pfx) or tl.startswith("bt:") or tl.startswith("bt:"): self._tag = "ai"
         elif tl.startswith("file:"):                             self._tag = "file"
         elif "err" in tl:                                        self._tag = "err"
         else:                                                    self._tag = "sys"
@@ -4178,11 +4178,11 @@ class ConfirmBanner(_HudOverlay):
 
 
 class AudioDeviceOverlay(_HudOverlay):
-    """Choose which microphone JARVIS listens to and which speakers it uses.
+    """Choose which microphone BT listens to and which speakers it uses.
 
     Both audio streams used to open with no `device=` at all, so they always
     took the OS default — which on Windows moves by itself the moment a headset
-    is plugged in. 'JARVIS can't hear me' is usually 'JARVIS is listening to the
+    is plugged in. 'BT can't hear me' is usually 'BT is listening to the
     webcam'."""
 
     picked = pyqtSignal()      # emitted after Apply, when something changed
@@ -4437,7 +4437,7 @@ class CameraDeviceOverlay(_HudOverlay):
 
 
 class MemoryOverlay(_HudOverlay):
-    """Everything JARVIS has stored about you, and when it learned it.
+    """Everything BT has stored about you, and when it learned it.
 
     Memory used to be a 2200-character store that deleted its oldest entries
     when full and mentioned it only on stdout. The cap is gone; this panel is
@@ -5173,7 +5173,7 @@ class RemoteKeyOverlay(QWidget):
 
 class FullscreenNewsModal(QWidget):
     """
-    Stunning Fullscreen JARVIS Holographic Intelligence Overlay.
+    Stunning Fullscreen BT Holographic Intelligence Overlay.
     Provides glassmorphic backdrop, glowing neon cybernetic borders, 
     large title, full formatted story text, inside navigation arrows, and close button.
     """
@@ -5366,13 +5366,13 @@ class MainWindow(QMainWindow):
 
         self.on_text_command   = None
         self.on_remote_clicked = None   # callable: () -> (url, key) | None
-        self.on_interrupt      = None   # callable: () -> None — stop JARVIS mid-speech
+        self.on_interrupt      = None   # callable: () -> None — stop BT mid-speech
         self.on_voice_change   = None   # callable: () -> None — rebuild session with new voice
         self.on_audio_device_change = None  # callable: () -> None — reopen audio streams
         self._confirm_overlay  = None   # live ConfirmBanner, if one is on screen
-        self.get_plugins       = None   # callable: () -> list[dict], set by JarvisLive
-        self.get_plugin_settings = None # callable: () -> list[dict] settings schemas, set by JarvisLive
-        self.on_wake_toggle    = None   # callable: (enable: bool) -> str, set by JarvisLive
+        self.get_plugins       = None   # callable: () -> list[dict], set by BTLive
+        self.get_plugin_settings = None # callable: () -> list[dict] settings schemas, set by BTLive
+        self.on_wake_toggle    = None   # callable: (enable: bool) -> str, set by BTLive
         self.on_wake_manual    = None   # callable: () -> None — manual sleep/wake
         self.on_push_to_talk   = None   # callable: (enable: bool) -> str scope
         self.ptt_hold          = None   # callable: (held: bool) -> None — windowed chord
@@ -5669,9 +5669,9 @@ class MainWindow(QMainWindow):
     # Icon generation — arc-reactor style, rendered with Pillow
     # ------------------------------------------------------------------
     @staticmethod
-    def _build_jarvis_icon(out_path: Path) -> bool:
+    def _build_bt_icon(out_path: Path) -> bool:
         """
-        Render a JARVIS arc-reactor icon at 4× resolution and downsample
+        Render a BT titan core icon at 4× resolution and downsample
         for crisp results at all sizes. Saves a multi-res .ico to out_path.
         Returns True on success.
         """
@@ -5911,9 +5911,9 @@ class MainWindow(QMainWindow):
         desktop = self._get_desktop_dir()
 
         # Arc-reactor icon (.ico — also exported as .png for Linux/macOS)
-        ico_path = Path(__file__).resolve().parent / "config" / "jarvis.ico"
+        ico_path = Path(__file__).resolve().parent / "config" / "bt-7274.ico"
         if not ico_path.exists():
-            self._build_jarvis_icon(ico_path)
+            self._build_bt_icon(ico_path)
 
         try:
             _os = platform.system()
@@ -5929,7 +5929,7 @@ class MainWindow(QMainWindow):
 
             # ── macOS — proper .app bundle (no Terminal window) ───────────────
             elif _os == "Darwin":
-                app     = desktop / "J.A.R.V.I.S.app"
+                app     = desktop / "BT-7274.app"
                 mac_dir = app / "Contents" / "MacOS"
                 res_dir = app / "Contents" / "Resources"
                 mac_dir.mkdir(parents=True, exist_ok=True)
@@ -5937,7 +5937,7 @@ class MainWindow(QMainWindow):
 
                 # Launcher executable (bash — runs as background process,
                 # macOS does NOT open Terminal for executables inside .app bundles)
-                launcher = mac_dir / "JARVIS"
+                launcher = mac_dir / "BT-7274"
                 launcher.write_text(
                     "#!/usr/bin/env bash\n"
                     f'cd "{script.parent}"\n'
@@ -5952,10 +5952,10 @@ class MainWindow(QMainWindow):
                     '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
                     '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
                     '<plist version="1.0"><dict>\n'
-                    '  <key>CFBundleExecutable</key><string>JARVIS</string>\n'
+                    '  <key>CFBundleExecutable</key><string>BT-7274</string>\n'
                     '  <key>CFBundleIdentifier</key>'
-                    '<string>com.jarvis.assistant</string>\n'
-                    '  <key>CFBundleName</key><string>J.A.R.V.I.S</string>\n'
+                    '<string>com.bt.assistant</string>\n'
+                    '  <key>CFBundleName</key><string>BT-7274</string>\n'
                     '  <key>CFBundlePackageType</key><string>APPL</string>\n'
                     '  <key>CFBundleVersion</key><string>1.0</string>\n'
                     '</dict></plist>\n'
@@ -7034,7 +7034,7 @@ class MainWindow(QMainWindow):
         else:
             self.hud.glance(0.0, -1.0, hold=0.5)
             self.hud.show_gesture_feedback("◈ TACTICAL OPTIC SCAN")
-        _play_jarvis_hologram_sound()
+        _play_bt_hologram_sound()
 
     def _on_gesture_zoom(self, scale: float):
         pass
@@ -7230,7 +7230,7 @@ class MainWindow(QMainWindow):
     def _show_content(self, title: str, text: str):
         """Slot — runs on Qt main thread. Updates and displays news carousel with sci-fi sound."""
         import time as _time
-        _play_jarvis_hologram_sound()
+        _play_bt_hologram_sound()
         self.hud.glance(0.0, -0.85, hold=1.3)
         self._content_title_lbl.setText(title.upper()[:48])
         self._content_ts_lbl.setText(_time.strftime("%H:%M:%S"))
@@ -7301,7 +7301,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, '_news_items') and len(self._news_items) > 1:
             self._current_news_idx = (self._current_news_idx + 1) % len(self._news_items)
             self._update_news_card()
-            _play_jarvis_hologram_sound()
+            _play_bt_hologram_sound()
             self.hud.show_gesture_feedback(f"◈ NEWS [{self._current_news_idx + 1}/{len(self._news_items)}] ▶")
             self.hud.glance(1.0, -0.4, hold=0.5)
 
@@ -7309,7 +7309,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, '_news_items') and len(self._news_items) > 1:
             self._current_news_idx = (self._current_news_idx - 1) % len(self._news_items)
             self._update_news_card()
-            _play_jarvis_hologram_sound()
+            _play_bt_hologram_sound()
             self.hud.show_gesture_feedback(f"◈ NEWS [{self._current_news_idx + 1}/{len(self._news_items)}] ◀")
             self.hud.glance(-1.0, -0.4, hold=0.5)
 
@@ -7346,7 +7346,7 @@ class MainWindow(QMainWindow):
             lines = [l.strip(" #*-•") for l in item_text.splitlines() if l.strip()]
             t = lines[0] if lines else f"News #{self._current_news_idx+1}"
             self._fullscreen_news_modal.show_article(t, item_text, self._current_news_idx + 1, len(self._news_items))
-            _play_jarvis_transition_sound()
+            _play_bt_transition_sound()
 
     def _prev_fullscreen_news(self):
         if hasattr(self, '_news_items') and len(self._news_items) > 1:
@@ -7356,7 +7356,7 @@ class MainWindow(QMainWindow):
             lines = [l.strip(" #*-•") for l in item_text.splitlines() if l.strip()]
             t = lines[0] if lines else f"News #{self._current_news_idx+1}"
             self._fullscreen_news_modal.show_article(t, item_text, self._current_news_idx + 1, len(self._news_items))
-            _play_jarvis_transition_sound()
+            _play_bt_transition_sound()
 
     def _handle_news_cmd(self, action: str, index: int = 0):
         if action == "close":
@@ -7371,7 +7371,7 @@ class MainWindow(QMainWindow):
             self._fullscreen_news_modal.hide_modal()
         if hasattr(self, '_content_panel'):
             self._content_panel.hide()
-        _play_jarvis_hologram_sound()
+        _play_bt_hologram_sound()
         self.hud.show_gesture_feedback("◈ ALL NEWS CLOSED ✕")
         self.hud.update()
 
@@ -7386,7 +7386,7 @@ class MainWindow(QMainWindow):
         cw = self.centralWidget()
         self._fullscreen_news_modal.setGeometry(12, 12, cw.width() - 24, cw.height() - 24)
         self._fullscreen_news_modal.show_article(title, item_text, idx + 1, len(self._news_items))
-        _play_jarvis_transition_sound()
+        _play_bt_transition_sound()
         self.hud.show_gesture_feedback(f"◈ FULLSCREEN: {title[:16]} 📂")
         self.hud.glance(0.0, -0.6, hold=1.2)
         return True
@@ -7405,7 +7405,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, 'hud') and hasattr(self.hud, 'floating_news'):
             self.hud.floating_news.clear()
             self.hud.update()
-        _play_jarvis_hologram_sound()
+        _play_bt_hologram_sound()
         self.hud.show_gesture_feedback("◈ INFO DISCARDED 🗑️")
 
 
@@ -7423,7 +7423,7 @@ class MainWindow(QMainWindow):
     # while translating the tag would mean a table per language, which is worse.
     # A shape carries it in every language, and shape plus colour still reads
     # for someone who cannot separate red from amber. What the marks mean
-    # arrives the way everything else does: JARVIS says it out loud.
+    # arrives the way everything else does: BT says it out loud.
     _REVIEW_MARKS = {"serious": ("RED", "▲"), "caution": ("ACC2", "●"), "note": ("PRI_DIM", "·")}
 
     @staticmethod
@@ -7498,7 +7498,7 @@ class MainWindow(QMainWindow):
     # An interactive twin of the content panel. The plugin only ever hands over
     # questions; everything about asking, marking and reporting happens here,
     # and the finished result is pushed back into the conversation the same way
-    # a dropped file is — as a message JARVIS reads and responds to. That keeps
+    # a dropped file is — as a message BT reads and responds to. That keeps
     # the tool call short (it returns the moment the board is up) and leaves the
     # talking to the assistant, in the user's own language.
 
@@ -7705,7 +7705,7 @@ class MainWindow(QMainWindow):
         elif verdict is False:
             mark, colour = "✕  " + str(q.get("answer", "")), C.RED
         else:
-            # Open answers and near-miss gap-fills are JARVIS's to judge. Saying
+            # Open answers and near-miss gap-fills are BT's to judge. Saying
             # so is honest; marking it wrong here would be a guess.
             mark, colour = "…  noted — I'll go over this one with you", C.ACC2
         note = q.get("note") or ""
@@ -7740,7 +7740,7 @@ class MainWindow(QMainWindow):
 
         self._log.append_log(f"QUIZ: {topic or 'quiz'} — {right}/{total} correct")
 
-        # Hand it back to JARVIS as a message, not as a tool return: the tool
+        # Hand it back to BT as a message, not as a tool return: the tool
         # call ended minutes ago. This is the same channel a dropped file uses.
         lines = [f"[QUIZ_DONE] topic={topic or 'general'} | "
                  f"auto-marked {right}/{total} correct"
@@ -7882,7 +7882,7 @@ class MainWindow(QMainWindow):
                 key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
                     r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_READ)
                 try:
-                    winreg.QueryValueEx(key, "JARVIS_AI")
+                    winreg.QueryValueEx(key, "BT_AI")
                     return True
                 except FileNotFoundError:
                     return False
@@ -7890,9 +7890,9 @@ class MainWindow(QMainWindow):
                     winreg.CloseKey(key)
             elif _OS == "Darwin":
                 return (Path.home() / "Library" / "LaunchAgents"
-                        / "com.jarvis.assistant.plist").exists()
+                        / "com.bt.assistant.plist").exists()
             else:
-                return (Path.home() / ".config" / "autostart" / "jarvis.desktop").exists()
+                return (Path.home() / ".config" / "autostart" / "bt-7274.desktop").exists()
         except Exception:
             return False
 
@@ -7905,17 +7905,20 @@ class MainWindow(QMainWindow):
                 reg = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
                     r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_ALL_ACCESS)
                 if currently_on:
-                    winreg.DeleteValue(reg, "JARVIS_AI")
+                    try:
+                        winreg.DeleteValue(reg, "BT_AI")
+                    except Exception:
+                        pass
                 else:
                     pythonw = Path(sys.executable).parent / "pythonw.exe"
                     exe = str(pythonw if pythonw.exists() else sys.executable)
-                    winreg.SetValueEx(reg, "JARVIS_AI", 0, winreg.REG_SZ,
+                    winreg.SetValueEx(reg, "BT_AI", 0, winreg.REG_SZ,
                                       f'"{exe}" "{script}"')
                 winreg.CloseKey(reg)
             elif _OS == "Darwin":
                 plist_dir = Path.home() / "Library" / "LaunchAgents"
                 plist_dir.mkdir(parents=True, exist_ok=True)
-                plist = plist_dir / "com.jarvis.assistant.plist"
+                plist = plist_dir / "com.bt.assistant.plist"
                 if currently_on:
                     plist.unlink(missing_ok=True)
                 else:
@@ -7924,7 +7927,7 @@ class MainWindow(QMainWindow):
                         '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
                         '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
                         '<plist version="1.0"><dict>\n'
-                        '  <key>Label</key><string>com.jarvis.assistant</string>\n'
+                        '  <key>Label</key><string>com.bt.assistant</string>\n'
                         '  <key>ProgramArguments</key><array>\n'
                         f'    <string>{sys.executable}</string>\n'
                         f'    <string>{script}</string>\n'
@@ -7935,7 +7938,7 @@ class MainWindow(QMainWindow):
             else:
                 desk_dir = Path.home() / ".config" / "autostart"
                 desk_dir.mkdir(parents=True, exist_ok=True)
-                desk = desk_dir / "jarvis.desktop"
+                desk = desk_dir / "bt-7274.desktop"
                 if currently_on:
                     desk.unlink(missing_ok=True)
                 else:
@@ -7995,7 +7998,7 @@ class MainWindow(QMainWindow):
                         "awake": bool(s.get("awake"))}
             except Exception:
                 pass
-        # Before JarvisLive has wired its callback (drawer built at startup).
+        # Before BTLive has wired its callback (drawer built at startup).
         ready, enabled = False, False
         try:
             from core.wake_word import is_ready
@@ -8149,7 +8152,7 @@ class MainWindow(QMainWindow):
                 self._wake_dl_sig.emit(ok, msg)
             threading.Thread(target=_work, daemon=True).start()
             return
-        # Already downloaded → just flip enabled/disabled through JarvisLive.
+        # Already downloaded → just flip enabled/disabled through BTLive.
         if self.on_wake_toggle:
             try:
                 self.on_wake_toggle(not st["enabled"])
@@ -8262,7 +8265,7 @@ class MainWindow(QMainWindow):
         self._title_lbl.setText(display)
         if "BT" in display or "7274" in display:
             self._sub_lbl.setText("VANGUARD-CLASS TITAN // NEURAL LINK")
-        elif display in ("JARVIS", "J.A.R.V.I.S"):
+        elif display in ("BT", "BT-7274"):
             self._sub_lbl.setText("Just A Rather Very Intelligent System")
         else:
             self._sub_lbl.setText("VANGUARD-CLASS TITAN // NEURAL LINK")
@@ -8676,7 +8679,7 @@ class BTUI:
 
     def push_visemes(self, frames, hop: float, at: float) -> None:
         """Thread-safe: post a schedule of (level, openness, width) mouth frames
-        for JARVIS's own speech. `at` is the wall-clock time the batch begins to
+        for BT's own speech. `at` is the wall-clock time the batch begins to
         sound, not the time of the call. See HudCanvas.push_visemes()."""
         try:
             self._win.hud.push_visemes(frames, hop, at)
@@ -8731,7 +8734,7 @@ class BTUI:
 
         `grade(question, given)` decides each answer — the plugin supplies it so
         the marking rules live with the questions rather than being duplicated
-        here. Returning None from it means "JARVIS should judge this one", which
+        here. Returning None from it means "BT should judge this one", which
         is how open answers and near-miss gap-fills are handled.
 
         Returns immediately: the user answers at their own pace and the finished
@@ -8849,5 +8852,5 @@ class BTUI:
 
 
 # Backward-compatible alias
-JarvisUI = BTUI
+# BTUI is the primary interface
 

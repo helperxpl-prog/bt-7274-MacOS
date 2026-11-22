@@ -145,7 +145,7 @@ class MarkLIVMobileApp(App):
         # Activity Log Box
         log_scroll = ScrollView(size_hint=(0.9, 0.2), pos_hint={'center_x': 0.5, 'center_y': 0.25})
         self.log_lbl = Label(
-            text="[JARVIS] System initialized. Ready for voice commands.\nBy Kashur Engineer (@kashurengineer)",
+            text="[BT] System initialized. Ready for voice commands.\nBy Kashur Engineer (@kashurengineer)",
             color=(0.7, 0.85, 0.9, 0.9),
             font_size='12sp',
             size_hint_y=None
@@ -225,7 +225,7 @@ class MarkLIVMobileApp(App):
         self.core.state = "STANDBY"
         self.status_lbl.text = "PROCESSING..."
         self.mic_btn.background_color = (0.0, 0.5, 0.7, 1.0)
-        self.log("JARVIS: Processing voice command...")
+        self.log("BT: Processing voice command...")
 
     def log(self, text: str):
         self.log_lbl.text += f"\n{text}"

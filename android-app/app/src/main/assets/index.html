@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>MARK LIV — JARVIS ULTRON HUD</title>
+  <title>MARK LIV — BT ULTRON HUD</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     :root {
@@ -335,7 +335,7 @@
       background: #000c14;
     }
     .theme-ultron { border: 1px solid #ff1744; color: #ff1744; }
-    .theme-jarvis { border: 1px solid #00d4ff; color: #00d4ff; }
+    .theme-bt { border: 1px solid #00d4ff; color: #00d4ff; }
     .theme-matrix { border: 1px solid #00ff88; color: #00ff88; }
     .theme-amber { border: 1px solid #ffaa00; color: #ffaa00; }
 
@@ -391,7 +391,7 @@
     <div class="telemetry-row">
       <div class="telemetry-item">BATT: <span id="battVal">100%</span></div>
       <div class="telemetry-item">RAM: <span id="ramVal">3.8GB / 8.0GB</span></div>
-      <div class="telemetry-item">VOICE: <span id="voiceLabel">JARVIS NEURAL</span></div>
+      <div class="telemetry-item">VOICE: <span id="voiceLabel">BT NEURAL</span></div>
     </div>
   </div>
 
@@ -402,7 +402,7 @@
       <span id="liveBadge">● LIVE HANDS-FREE</span>
     </div>
     <div class="console-logs" id="consoleLogs">
-      <div class="log-msg log-j"><strong>JARVIS:</strong> Systems online, Sir. Direct continuous conversation is active — speak freely without tapping.</div>
+      <div class="log-msg log-j"><strong>BT:</strong> Systems online, Sir. Direct continuous conversation is active — speak freely without tapping.</div>
     </div>
   </div>
 
@@ -433,7 +433,7 @@
       <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">GEMINI OFFICIAL NEURAL VOICES</div>
       <select id="voiceSelect" class="voice-select">
         <option value="Aoede">🎼 Aoede (Melodic Natural AI Voice)</option>
-        <option value="Puck">🎙️ Puck (British Tony Stark JARVIS)</option>
+        <option value="Puck">🎙️ Puck (British BT)</option>
         <option value="Fenrir">🦾 Fenrir (Deep Cinematic Cybernetic Stark)</option>
         <option value="Charon">🔴 Charon (Deep Authoritative Ultron)</option>
         <option value="Kore">🌿 Kore (Calm Natural Assistant)</option>
@@ -442,7 +442,7 @@
       <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">HUD THEME PRESETS</div>
       <div class="theme-grid">
         <div class="theme-btn theme-ultron" onclick="setTheme('#ff1744')">🔴 ULTRON</div>
-        <div class="theme-btn theme-jarvis" onclick="setTheme('#00d4ff')">🤖 JARVIS</div>
+        <div class="theme-btn theme-bt" onclick="setTheme('#00d4ff')">🤖 BT</div>
         <div class="theme-btn theme-matrix" onclick="setTheme('#00ff88')">🟢 MATRIX</div>
         <div class="theme-btn theme-amber" onclick="setTheme('#ffaa00')">🟠 AMBER</div>
       </div>

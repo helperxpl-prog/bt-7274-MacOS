@@ -168,52 +168,83 @@ def discover_actions(actions_dir: Path, reserved_names: set[str] | None = None,
     valid: dict[str, ActionRecord] = {}
     all_records: list[ActionRecord] = []
 
-    files = sorted(actions_dir.glob("*.py"), key=lambda p: p.name)  # deterministic order
-    for path in files:
-        if path.name.startswith("_"):
-            continue
+    files = sorted(actions_dir.glob("*.py"), key=lambda p: p.name) if actions_dir.exists() else []
+    targets: list[tuple[str, Optional[Path]]] = [
+        (f"actions.{p.stem}", p) for p in files if not p.name.startswith("_")
+    ]
+
+    # When running as a compiled standalone executable or when actions_dir has no raw .py files,
+    # discover bundled actions from the compiled package/runtime.
+    if not targets or getattr(sys, "frozen", False):
         try:
-            module_name = f"actions.{path.stem}"
-            # Reuse the already-imported module when present so handlers are the
-            # same objects the rest of the app holds.
+            import actions
+            import pkgutil
+            for _, modname, ispkg in pkgutil.iter_modules(actions.__path__):
+                if not ispkg and not modname.startswith("_"):
+                    full = f"actions.{modname}"
+                    if not any(t[0] == full for t in targets):
+                        targets.append((full, None))
+        except Exception:
+            pass
+
+        known_actions = [
+            "background_monitor", "browser_control", "code_helper",
+            "computer_control", "computer_settings", "desktop", "dev_agent",
+            "file_controller", "file_processor", "flight_finder", "game_updater",
+            "open_app", "proactive", "reminder", "screen_processor",
+            "send_message", "system_monitor", "weather_report", "web_search",
+            "youtube_video",
+        ]
+        for modname in known_actions:
+            full = f"actions.{modname}"
+            if not any(t[0] == full for t in targets):
+                targets.append((full, None))
+
+    for module_name, path in targets:
+        stem = module_name.split(".")[-1]
+        file_repr = path.name if path else f"{stem}.py"
+        try:
             module = sys.modules.get(module_name)
             if module is None:
-                spec = importlib.util.spec_from_file_location(module_name, path)
-                if spec is None or spec.loader is None:
-                    raise ImportError("could not build import spec")
-                module = importlib.util.module_from_spec(spec)
-                sys.modules[module_name] = module
-                try:
-                    spec.loader.exec_module(module)
-                except Exception:
-                    sys.modules.pop(module_name, None)
-                    raise
+                if path and path.exists():
+                    spec = importlib.util.spec_from_file_location(module_name, path)
+                    if spec is None or spec.loader is None:
+                        raise ImportError("could not build import spec")
+                    module = importlib.util.module_from_spec(spec)
+                    sys.modules[module_name] = module
+                    try:
+                        spec.loader.exec_module(module)
+                    except Exception:
+                        sys.modules.pop(module_name, None)
+                        raise
+                else:
+                    module = importlib.import_module(module_name)
 
             if getattr(module, "TOOL", None) is None:
                 continue   # not an action file — a helper/capture-only module
 
-            rec = _validate(module, path.name)
+            rec = _validate(module, file_repr)
 
             if rec.valid and rec.name in reserved:
-                rec = ActionRecord(name=rec.name, file=path.name,
+                rec = ActionRecord(name=rec.name, file=file_repr,
                                    error=f"Name '{rec.name}' collides with a reserved core tool — rejected.")
             elif rec.valid and rec.name in valid:
                 other = valid[rec.name].file
-                rec = ActionRecord(name=rec.name, file=path.name,
+                rec = ActionRecord(name=rec.name, file=file_repr,
                                    error=f"Name '{rec.name}' already used by action '{other}' — rejected.")
 
         except Exception as e:
-            rec = ActionRecord(name=path.stem, file=path.name,
+            rec = ActionRecord(name=stem, file=file_repr,
                                error=f"Failed to load: {e}")
             traceback.print_exc()
 
         all_records.append(rec)
         if rec.valid:
             valid[rec.name] = rec
-            logger(f"Action loaded: {rec.name} ({path.name})")
+            logger(f"Action loaded: {rec.name} ({file_repr})")
         else:
             # Only log a rejection if the file actually tried to be an action.
-            logger(f"Action rejected: {path.name} — {rec.error}")
+            logger(f"Action rejected: {file_repr} — {rec.error}")
 
     registry = ActionRegistry(valid, logger)
     registry._all_records = all_records

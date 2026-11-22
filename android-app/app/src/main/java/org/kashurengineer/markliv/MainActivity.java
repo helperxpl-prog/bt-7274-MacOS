@@ -78,8 +78,8 @@ public class MainActivity extends AppCompatActivity {
     private AudioTrack activeAudioTrack;
 
     private static final String SYSTEM_INSTRUCTION =
-            "You are JARVIS, Tony Stark's legendary AI assistant for MARK LIV, custom engineered by Kashur Engineer (@kashurengineer). " +
-            "You speak concisely, intelligently, and with classic Tony Stark / JARVIS charisma. " +
+            "You are BT, Titan Vanguard AI assistant for MARK LIV, custom engineered by Kashur Engineer (@kashurengineer). " +
+            "You speak concisely, intelligently, and with classic BT charisma. " +
             "Keep answers concise (1-2 sentences maximum) for natural fast speech. " +
             "You have full Android system control: flashlight, volume, phone dialing, camera vision, and app launching.";
 
@@ -158,10 +158,10 @@ public class MainActivity extends AppCompatActivity {
                 if (isMuted) {
                     stopListening();
                     runJs("setMuteState(true); setAssistantState('MUTED', 0.0);");
-                    Toast.makeText(MainActivity.this, "JARVIS Microphone Muted", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "BT Microphone Muted", Toast.LENGTH_SHORT).show();
                 } else {
                     runJs("setMuteState(false);");
-                    Toast.makeText(MainActivity.this, "JARVIS Live Listening Active", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "BT Live Listening Active", Toast.LENGTH_SHORT).show();
                     startContinuousListening();
                 }
             });
@@ -367,7 +367,7 @@ public class MainActivity extends AppCompatActivity {
         if (lower.equals("mute") || lower.equals("stop listening") || lower.equals("be quiet") || lower.equals("go to sleep")) {
             isMuted = true;
             stopListening();
-            runJs("setMuteState(true); setAssistantState('MUTED', 0.0); appendLog('JARVIS', 'Muted. Tap UNMUTE when you need me, Sir.');");
+            runJs("setMuteState(true); setAssistantState('MUTED', 0.0); appendLog('BT', 'Muted. Tap UNMUTE when you need me, Sir.');");
             speakGeminiVoice("Microphone muted, Sir.");
             return;
         }
@@ -376,13 +376,13 @@ public class MainActivity extends AppCompatActivity {
         if (lower.contains("turn on torch") || lower.contains("torch on") || lower.contains("turn on flashlight") || lower.contains("flashlight on") || lower.equals("light on")) {
             setTorchMode(true);
             String resp = "Flashlight activated, Sir.";
-            runJs("appendLog('JARVIS', '🔦 " + resp + "');");
+            runJs("appendLog('BT', '🔦 " + resp + "');");
             speakGeminiVoice(resp);
             return;
         } else if (lower.contains("turn off torch") || lower.contains("torch off") || lower.contains("turn off flashlight") || lower.contains("flashlight off") || lower.equals("light off")) {
             setTorchMode(false);
             String resp = "Flashlight deactivated, Sir.";
-            runJs("appendLog('JARVIS', '🔦 " + resp + "');");
+            runJs("appendLog('BT', '🔦 " + resp + "');");
             speakGeminiVoice(resp);
             return;
         }
@@ -391,13 +391,13 @@ public class MainActivity extends AppCompatActivity {
         if (lower.contains("volume up") || lower.contains("increase volume") || lower.contains("raise volume")) {
             adjustVolume(AudioManager.ADJUST_RAISE);
             String resp = "Volume increased, Sir.";
-            runJs("appendLog('JARVIS', '🔊 " + resp + "');");
+            runJs("appendLog('BT', '🔊 " + resp + "');");
             speakGeminiVoice(resp);
             return;
         } else if (lower.contains("volume down") || lower.contains("decrease volume") || lower.contains("lower volume")) {
             adjustVolume(AudioManager.ADJUST_LOWER);
             String resp = "Volume decreased, Sir.";
-            runJs("appendLog('JARVIS', '🔉 " + resp + "');");
+            runJs("appendLog('BT', '🔉 " + resp + "');");
             speakGeminiVoice(resp);
             return;
         }
@@ -407,7 +407,7 @@ public class MainActivity extends AppCompatActivity {
             String target = query.substring(lower.startsWith("call ") ? 5 : 5).trim();
             dialPhoneNumber(target);
             String resp = "Opening phone dialer for " + target + ", Sir.";
-            runJs("appendLog('JARVIS', '📞 " + resp + "');");
+            runJs("appendLog('BT', '📞 " + resp + "');");
             speakGeminiVoice(resp);
             return;
         }
@@ -440,7 +440,7 @@ public class MainActivity extends AppCompatActivity {
         } else if (lower.contains("battery status") || lower.contains("battery percentage") || lower.equals("battery")) {
             int batt = getBatteryPercentage();
             String res = "Battery power is at " + batt + "%, Sir. Power cells nominal.";
-            runJs("appendLog('JARVIS', " + JSONObject.quote("🔋 " + res) + ");");
+            runJs("appendLog('BT', " + JSONObject.quote("🔋 " + res) + ");");
             speakGeminiVoice(res);
             return;
         }
@@ -629,7 +629,7 @@ public class MainActivity extends AppCompatActivity {
                             conversationHistory.put(modelTurn);
 
                             mainHandler.post(() -> {
-                                runJs("appendLog('JARVIS', " + JSONObject.quote(reply) + ");");
+                                runJs("appendLog('BT', " + JSONObject.quote(reply) + ");");
                                 speakGeminiVoice(reply);
                             });
                             return;

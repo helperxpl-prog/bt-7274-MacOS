@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 BT-7274 Tactical Desktop Suite (EndeavourOS / KDE Plasma 6 / Wayland + PipeWire)
-Universal run(*args, **kwargs) adapter compatible with any Jarvis dispatcher signature.
+Universal run(*args, **kwargs) adapter compatible with any BT dispatcher signature.
 """
 
 import json

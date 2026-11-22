@@ -1,7 +1,7 @@
 """
 Plugin discovery, validation, collision detection, and dispatch.
 
-Discovery runs once (JarvisLive.__init__ calls discover_plugins()); the resulting
+Discovery runs once (BTLive.__init__ calls discover_plugins()); the resulting
 PluginRegistry is cached for the process lifetime. Enable/disable state is re-read
 from config on every call to get_tool_declarations() / run() / list_for_ui(), so
 toggling a plugin does not require restarting the app or re-importing anything.
@@ -232,44 +232,76 @@ def discover_plugins(plugins_dir: Path, core_tool_names: set[str],
     valid: dict[str, PluginRecord] = {}
     all_records: list[PluginRecord] = []
 
-    files = sorted(plugins_dir.glob("*.py"), key=lambda p: p.name)  # deterministic order
-    for path in files:
-        if path.name.startswith("_"):
-            continue
-        try:
-            module_name = f"plugins.{path.stem}"
-            spec = importlib.util.spec_from_file_location(module_name, path)
-            if spec is None or spec.loader is None:
-                raise ImportError("could not build import spec")
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[module_name] = module
-            try:
-                spec.loader.exec_module(module)
-            except Exception:
-                sys.modules.pop(module_name, None)
-                raise
+    files = sorted(plugins_dir.glob("*.py"), key=lambda p: p.name) if plugins_dir.exists() else []
+    targets: list[tuple[str, Optional[Path]]] = [
+        (f"plugins.{p.stem}", p) for p in files if not p.name.startswith("_")
+    ]
 
-            rec = _validate(module, path.name)
+    # When running as a compiled standalone executable or when plugins_dir has no raw .py files,
+    # discover bundled plugins from the compiled package/runtime.
+    if not targets or getattr(sys, "frozen", False):
+        try:
+            import plugins
+            import pkgutil
+            for _, modname, ispkg in pkgutil.iter_modules(plugins.__path__):
+                if not ispkg and not modname.startswith("_"):
+                    full = f"plugins.{modname}"
+                    if not any(t[0] == full for t in targets):
+                        targets.append((full, None))
+        except Exception:
+            pass
+
+        known_plugins = [
+            "browser_control", "bt_gestures", "bt_sleep_mode", "bt_tactical_suite",
+            "media_control", "vesktop_messenger", "vesktop_reader",
+            "whatsappmsg", "window_control"
+        ]
+        for modname in known_plugins:
+            full = f"plugins.{modname}"
+            if not any(t[0] == full for t in targets):
+                targets.append((full, None))
+
+    for module_name, path in targets:
+        stem = module_name.split(".")[-1]
+        file_repr = path.name if path else f"{stem}.py"
+        try:
+            module = sys.modules.get(module_name)
+            if module is None:
+                if path and path.exists():
+                    spec = importlib.util.spec_from_file_location(module_name, path)
+                    if spec is None or spec.loader is None:
+                        raise ImportError("could not build import spec")
+                    module = importlib.util.module_from_spec(spec)
+                    sys.modules[module_name] = module
+                    try:
+                        spec.loader.exec_module(module)
+                    except Exception:
+                        sys.modules.pop(module_name, None)
+                        raise
+                else:
+                    module = importlib.import_module(module_name)
+
+            rec = _validate(module, file_repr)
 
             if rec.valid and rec.name in core_tool_names:
-                rec = PluginRecord(name=rec.name, file=path.name,
+                rec = PluginRecord(name=rec.name, file=file_repr,
                                     error=f"Name '{rec.name}' collides with a core tool — rejected.")
             elif rec.valid and rec.name in valid:
                 other = valid[rec.name].file
-                rec = PluginRecord(name=rec.name, file=path.name,
+                rec = PluginRecord(name=rec.name, file=file_repr,
                                     error=f"Name '{rec.name}' already used by plugin '{other}' — rejected.")
 
         except Exception as e:
-            rec = PluginRecord(name=path.stem, file=path.name,
-                                error=_load_error(path, plugins_dir, e))
+            rec = PluginRecord(name=stem, file=file_repr,
+                                error=_load_error(path or plugins_dir / file_repr, plugins_dir, e))
             traceback.print_exc()
 
         all_records.append(rec)
         if rec.valid:
             valid[rec.name] = rec
-            logger(f"Plugin loaded: {rec.name} ({path.name})")
+            logger(f"Plugin loaded: {rec.name} ({file_repr})")
         else:
-            logger(f"Plugin rejected: {path.name} — {rec.error}")
+            logger(f"Plugin rejected: {file_repr} — {rec.error}")
 
     notify = notify or (lambda _msg: None)
     registry = PluginRegistry(valid, logger, notify)
