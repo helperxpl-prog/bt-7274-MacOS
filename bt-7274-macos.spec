@@ -37,6 +37,21 @@ hiddenimports = [
     "core.sound_cues",
     "core.subsystem_health",
     "core.context_router",
+    "core.env_fingerprint",
+    "core.kill_switch",
+    "core.terminal_controller",
+    "core.live_typer",
+    "core.terminal_agent",
+    "core.workspace_safety",
+    "core.workspace_engine",
+    "core.cross_app_bridge",
+    "actions.terminal_agent",
+    "actions.workspace_tools",
+    "docx",
+    "pptx",
+    "openpyxl",
+    "PyPDF2",
+    "pdfplumber",
 ]
 
 asset_files = [
