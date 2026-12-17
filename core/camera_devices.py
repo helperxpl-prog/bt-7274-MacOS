@@ -35,6 +35,41 @@ _cache_lock = threading.Lock()
 _CACHE_TTL = 4.0  # seconds
 
 
+def _get_windows_camera_names() -> list[str]:
+    """Query friendly camera device names on Windows via WMI / PowerShell."""
+    import sys
+    if sys.platform != "win32":
+        return []
+    try:
+        import wmi  # type: ignore
+        c = wmi.WMI()
+        names = [
+            str(dev.Name).strip()
+            for dev in c.Win32_PnPEntity()
+            if getattr(dev, "PNPClass", "") in ("Camera", "Image") and getattr(dev, "Name", None)
+        ]
+        if names:
+            return names
+    except Exception:
+        pass
+    try:
+        ps_cmd = (
+            "Get-CimInstance Win32_PnPEntity "
+            "| Where-Object { $_.PNPClass -in 'Camera','Image' -and $_.Status -eq 'OK' } "
+            "| Select-Object -ExpandProperty Name"
+        )
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
+            capture_output=True, text=True, timeout=2.5, creationflags=flags,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            return [line.strip() for line in res.stdout.splitlines() if line.strip()]
+    except Exception:
+        pass
+    return []
+
+
 def _clean_camera_label(raw: str, dev_path: str = "") -> str:
     """Format a clean, readable name from v4l2 or sysfs output."""
     s = re.sub(r"\s*\(usb-[^)]+\)", "", raw).strip()
@@ -154,19 +189,54 @@ def list_cameras(force_refresh: bool = False) -> list[dict[str, Any]]:
             import cv2
             import sys
 
-            cap_backend = (
-                getattr(cv2, "CAP_AVFOUNDATION", cv2.CAP_ANY)
-                if sys.platform == "darwin"
-                else getattr(cv2, "CAP_DSHOW", cv2.CAP_ANY)
-                if sys.platform == "win32"
-                else cv2.CAP_ANY
-            )
-            for i in range(4):
-                cap = cv2.VideoCapture(i, cap_backend)
-                if cap.isOpened():
-                    cameras.append({"index": i, "name": f"Camera {i}", "path": str(i)})
-                    cap.release()
-                    seen_indices.add(i)
+            if sys.platform == "win32":
+                win_names = _get_windows_camera_names()
+                backends: list[int] = []
+                for attr in ("CAP_DSHOW", "CAP_MSMF", "CAP_ANY"):
+                    b = getattr(cv2, attr, None)
+                    if b is not None and b not in backends:
+                        backends.append(b)
+                if not backends:
+                    backends = [cv2.CAP_ANY]
+                for i in range(6):
+                    opened_any = False
+                    for b in backends:
+                        cap = None
+                        try:
+                            cap = cv2.VideoCapture(i, b)
+                            if cap.isOpened():
+                                opened_any = True
+                                ret, frame = cap.read()
+                                if ret and frame is not None:
+                                    label = win_names[i] if i < len(win_names) else f"Camera {i}"
+                                    cameras.append({"index": i, "name": label, "path": str(i)})
+                                    seen_indices.add(i)
+                                    opened_any = False
+                                    break
+                        except Exception:
+                            pass
+                        finally:
+                            if cap is not None:
+                                try:
+                                    cap.release()
+                                except Exception:
+                                    pass
+                    if opened_any and i not in seen_indices:
+                        label = win_names[i] if i < len(win_names) else f"Camera {i}"
+                        cameras.append({"index": i, "name": label, "path": str(i)})
+                        seen_indices.add(i)
+            else:
+                cap_backend = (
+                    getattr(cv2, "CAP_AVFOUNDATION", cv2.CAP_ANY)
+                    if sys.platform == "darwin"
+                    else cv2.CAP_ANY
+                )
+                for i in range(4):
+                    cap = cv2.VideoCapture(i, cap_backend)
+                    if cap.isOpened():
+                        cameras.append({"index": i, "name": f"Camera {i}", "path": str(i)})
+                        cap.release()
+                        seen_indices.add(i)
         except Exception:
             pass
 

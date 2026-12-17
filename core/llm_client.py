@@ -30,14 +30,15 @@ import requests
 # Avoids splitting on decimals (3.5) because those have no space after the dot.
 _SENT_END = re.compile(r'(?<=[.!?])\s+|(?<=\n)\s*\n')
 
+from core.paths import get_api_keys_path, get_project_root
+
+
 def get_base_dir() -> Path:
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).parent
-    return Path(__file__).resolve().parent.parent
+    return get_project_root()
 
 
 BASE_DIR    = get_base_dir()
-CONFIG_PATH = BASE_DIR / "config" / "api_keys.json"
+CONFIG_PATH = get_api_keys_path()
 
 _DEFAULTS = {
     "llm_url":      "http://localhost:11434",
@@ -47,7 +48,16 @@ _DEFAULTS = {
 
 
 def get_llm_provider() -> str:
-    """Returns 'ollama' or 'openai' (covers LM Studio, LocalAI, Jan, etc.)."""
+    """Returns 'ollama' or 'openai' (covers LM Studio, Groq, OpenRouter, etc.)."""
+    try:
+        from memory.config_manager import get_ai_config
+        p = get_ai_config().get("provider", "ollama")
+        if p == "ollama":
+            return "ollama"
+        if p in ("lmstudio", "groq", "openrouter", "openai_compatible"):
+            return "openai"
+    except Exception:
+        pass
     raw = _load_config().get("llm_provider", "ollama").strip().lower()
     return "openai" if raw in ("openai", "lmstudio", "localai", "jan", "llamacpp") else "ollama"
 
@@ -220,8 +230,15 @@ def check_model_available(log: Callable | None = None) -> bool:
 
 def get_llm_settings() -> tuple[str, str]:
     """Returns (base_url, model_name)."""
-    cfg   = _load_config()
-    url   = cfg.get("llm_url",   _DEFAULTS["llm_url"]).rstrip("/")
+    try:
+        from memory.config_manager import get_ai_config
+        ac = get_ai_config()
+        if ac.get("provider") != "gemini" and ac.get("base_url"):
+            return ac["base_url"].rstrip("/"), ac.get("model") or _DEFAULTS["llm_model"]
+    except Exception:
+        pass
+    cfg = _load_config()
+    url = cfg.get("llm_url", _DEFAULTS["llm_url"]).rstrip("/")
     model = cfg.get("llm_model", _DEFAULTS["llm_model"])
     return url, model
 

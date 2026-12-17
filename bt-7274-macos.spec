@@ -1,0 +1,142 @@
+# -*- mode: python ; coding: utf-8 -*-
+"""PyInstaller spec for building standalone macOS BT-7274.app bundle."""
+
+from pathlib import Path
+from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules, copy_metadata
+
+ROOT = Path(SPECPATH).resolve()
+
+datas = []
+binaries = []
+hiddenimports = [
+    "PyQt6.QtCore",
+    "PyQt6.QtGui",
+    "PyQt6.QtWidgets",
+    "sounddevice",
+    "cv2",
+    "numpy",
+    "psutil",
+    "PIL",
+    "PIL.Image",
+    "cryptography",
+    "edge_tts",
+    "ddgs",
+    "requests",
+    "httpx",
+    "aiohttp",
+    "miniaudio",
+    "mss",
+    "pyperclip",
+    "core.platform",
+    "core.platform.base",
+    "core.platform.darwin",
+    "core.mac_input",
+    "core.ai_router",
+    "core.secrets_store",
+    "core.protocols",
+    "core.sound_cues",
+    "core.subsystem_health",
+    "core.context_router",
+]
+
+asset_files = [
+    ("config/api_keys.example.json", "config"),
+    ("config/bt-7274.png", "config"),
+    ("config/bt-7274.ico", "config"),
+    ("config/chassis_backdrop.png", "config"),
+    ("config/srs_delta_logo.png", "config"),
+    ("config/srs_badge.png", "config"),
+    ("config/hand_landmarker.task", "config"),
+    ("core/prompt.txt", "core"),
+    ("core/face_model.obj", "core"),
+    ("face.png", "."),
+    ("memory/long_term.base.json", "memory"),
+]
+for src_rel, dst_rel in asset_files:
+    src_path = ROOT / src_rel
+    if src_path.exists():
+        datas.append((str(src_path), dst_rel))
+
+sounds_dir = ROOT / "config" / "sounds"
+if sounds_dir.exists():
+    datas.append((str(sounds_dir), "config/sounds"))
+
+static_dir = ROOT / "dashboard" / "static"
+if static_dir.exists():
+    datas.append((str(static_dir), "dashboard/static"))
+
+try:
+    mp_datas, mp_bins, mp_hidden = collect_all("mediapipe")
+    datas += mp_datas
+    binaries += mp_bins
+    hiddenimports += mp_hidden
+except Exception:
+    pass
+
+for pkg in ("actions", "core", "plugins", "memory", "dashboard", "google.genai"):
+    try:
+        p_datas, p_bins, p_hidden = collect_all(pkg)
+        datas += p_datas
+        binaries += p_bins
+        hiddenimports += p_hidden
+    except Exception:
+        hiddenimports += collect_submodules(pkg)
+
+for sub_pkg in ("fastapi", "uvicorn", "starlette", "pydantic"):
+    try:
+        hiddenimports += collect_submodules(sub_pkg)
+    except Exception:
+        pass
+
+for meta_pkg in ("google-genai", "tqdm", "regex", "requests", "packaging"):
+    try:
+        datas += copy_metadata(meta_pkg)
+    except Exception:
+        pass
+
+a = Analysis(
+    [str(ROOT / "main.py")],
+    pathex=[str(ROOT)],
+    binaries=binaries,
+    datas=datas,
+    hiddenimports=list(dict.fromkeys(hiddenimports)),
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=["winreg", "winsound", "pycaw", "comtypes", "wmi", "win10toast", "Xlib"],
+    noarchive=False,
+)
+pyz = PYZ(a.pure)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name="BT-7274",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    console=False,
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    name="BT-7274",
+)
+
+app = BUNDLE(
+    coll,
+    name="BT-7274.app",
+    bundle_identifier="com.bt.assistant",
+    info_plist={
+        "NSMicrophoneUsageDescription": "BT-7274 needs microphone access for voice commands.",
+        "NSCameraUsageDescription": "BT-7274 needs camera access for optional vision & hand gestures.",
+        "NSHighResolutionCapable": True,
+    },
+)

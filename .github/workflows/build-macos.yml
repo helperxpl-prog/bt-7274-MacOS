@@ -1,0 +1,42 @@
+name: Build macOS Application Bundle
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    name: Build Standalone macOS .app & .dmg
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Run Cross-Platform Unit Tests
+        run: |
+          python -m unittest discover -s tests -v
+
+      - name: Build macOS App Bundle
+        run: |
+          chmod +x build_macos.sh
+          ./build_macos.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BT-7274-macOS-App
+          path: |
+            dist/BT-7274-macOS.dmg
+          retention-days: 14

@@ -7,15 +7,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from core.paths import get_reminders_dir
+
 _CNW: dict = (
     {"creationflags": subprocess.CREATE_NO_WINDOW}
     if platform.system() == "Windows" else {}
 )
-
-def _base_dir() -> Path:
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).parent
-    return Path(__file__).resolve().parent.parent
 
 
 def _get_os() -> str:
@@ -28,9 +25,7 @@ def _get_os() -> str:
 
 
 def _scripts_dir() -> Path:
-    d = Path.home() / ".bt" / "reminders"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
+    return get_reminders_dir()
 
 
 def _sanitise(text: str, max_len: int = 200) -> str:

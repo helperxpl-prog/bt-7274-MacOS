@@ -22,6 +22,7 @@ import random
 import shutil
 import stat
 import subprocess
+import sys
 import threading
 import time
 from typing import List, Optional, Sequence, Tuple, Union
@@ -84,7 +85,7 @@ _PUNCT_PAUSE = {
 
 
 class TacticalCommsEngine:
-    """Wayland-safe typing, key injection and window focusing."""
+    """Cross-platform typing, key injection, and window focusing via core.platform."""
 
     def __init__(
         self,
@@ -95,21 +96,24 @@ class TacticalCommsEngine:
         hesitation_chance: float = 0.04,
         auto_start_daemon: bool = True,
     ) -> None:
-        path = shutil.which(ydotool_bin)
-        if not path:
-            raise YdotoolError("ydotool not found in PATH (sudo pacman -S ydotool).")
-        self.ydotool_bin = path
+        from core.platform import get_platform_adapter
+        self._adapter = get_platform_adapter()
+        self.ydotool_bin = shutil.which(ydotool_bin) or ""
         self.mean_delay = mean_delay
         self.jitter = jitter
         self.hesitation_chance = hesitation_chance
         self._rng = random.Random()
         self._abort = threading.Event()
         self._lock = threading.RLock()
-
-        self.socket_path = self.discover_socket(auto_start=auto_start_daemon)
+        self.socket_path = ""
         self.env = os.environ.copy()
-        self.env["YDOTOOL_SOCKET"] = self.socket_path
-        log.info("ydotool socket bound: %s", self.socket_path)
+        if sys.platform == "linux" and self.ydotool_bin:
+            try:
+                self.socket_path = self.discover_socket(auto_start=auto_start_daemon)
+                self.env["YDOTOOL_SOCKET"] = self.socket_path
+                log.info("ydotool socket bound: %s", self.socket_path)
+            except YdotoolError as exc:
+                log.warning("ydotool unavailable, falling back to platform adapter: %s", exc)
 
     # ------------------------------------------------------------------ #
     # Session control
@@ -220,23 +224,23 @@ class TacticalCommsEngine:
         raise CommsError(f"Unknown key '{key}'.")
 
     def press_keys(self, *keys: Key) -> None:
-        """
-        Press keys as a chord: down in order, release in reverse.
-            press_keys("ctrl", "alt", "slash")   # Ctrl+Alt+/
-            press_keys("ctrl+a")                 # '+' shorthand also works
-            press_keys(14)                       # raw keycode (Backspace)
-        """
         flat: List[Key] = []
         for k in keys:
             if isinstance(k, str) and "+" in k and k.strip() != "+":
                 flat.extend(part for part in k.split("+") if part)
             else:
                 flat.append(k)
-        codes = [self._resolve_key(k) for k in flat]
-        if not codes:
+        if not flat:
             raise CommsError("press_keys() called with no keys.")
-        seq = [f"{c}:1" for c in codes] + [f"{c}:0" for c in reversed(codes)]
-        self._ydotool("key", *seq)
+        if sys.platform == "linux" and self.ydotool_bin and self.socket_path:
+            codes = [self._resolve_key(k) for k in flat]
+            seq = [f"{c}:1" for c in codes] + [f"{c}:0" for c in reversed(codes)]
+            self._ydotool("key", *seq)
+            return
+        str_keys = [str(k) for k in flat]
+        res = self._adapter.send_keys(*str_keys)
+        if not res.ok:
+            raise CommsError(res.message)
 
     def press_enter(self) -> None:
         self.press_keys("enter")
@@ -254,10 +258,7 @@ class TacticalCommsEngine:
     # Human-like typing
     # ------------------------------------------------------------------ #
     def human_type(self, text: str, pace: float = 1.0) -> int:
-        """
-        Fast direct typing via ydotool — zero clipboard usage.
-        Newlines become Shift+Enter so multi-line messages are preserved.
-        """
+        """Cross-platform direct typing (newlines sent as Shift+Enter)."""
         text = text.translate(_UNICODE_MAP).replace("\r\n", "\n").replace("\r", "\n")
         lines = text.split("\n")
         typed = 0
@@ -265,11 +266,17 @@ class TacticalCommsEngine:
         for i, line in enumerate(lines):
             if self._abort.is_set():
                 raise AbortedError("Typing aborted.")
-
-            clean = "".join(ch for ch in line if ch.isascii() and ch.isprintable())
-            if clean:
-                self._ydotool("type", "-d", "1", "-H", "1", "--", clean)
-                typed += len(clean)
+            if line:
+                if sys.platform == "linux" and self.ydotool_bin and self.socket_path:
+                    clean = "".join(ch for ch in line if ch.isascii() and ch.isprintable())
+                    if clean:
+                        self._ydotool("type", "-d", "1", "-H", "1", "--", clean)
+                        typed += len(clean)
+                else:
+                    res = self._adapter.type_text(line)
+                    if not res.ok:
+                        raise CommsError(res.message)
+                    typed += len(line)
 
             if i < len(lines) - 1:
                 self.press_shift_enter()
@@ -298,13 +305,17 @@ class TacticalCommsEngine:
         settle: float = 0.45,
         verify: bool = True,
     ) -> str:
-        """
-        Bring a window to the foreground. `classes` are tried before `names`
-        (class is more stable than the title). Returns a description of what
-        was focused; raises FocusError if nothing could be focused.
-        """
+        """Bring a matching window to foreground cross-platform."""
         if not names and not classes:
             raise FocusError("focus_window() needs at least one name or class pattern.")
+
+        if sys.platform != "linux":
+            for pattern in [*classes, *names]:
+                res = self._adapter.window_action("focus", target=pattern)
+                if res.ok:
+                    time.sleep(settle)
+                    return res.message
+            raise FocusError(f"No window matched {list(classes) + list(names)}")
 
         errors: List[str] = []
         if shutil.which("kdotool"):

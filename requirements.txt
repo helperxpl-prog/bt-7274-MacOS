@@ -37,6 +37,7 @@ send2trash
 youtube-transcript-api
 python-pptx
 openpyxl
+tqdm
 
 # ── Remote dashboard (control from your phone) ────────────────────────────────
 fastapi>=0.110,<1
@@ -59,6 +60,9 @@ win10toast; sys_platform == "win32"
 pywinauto;  sys_platform == "win32"
 pywin32;    sys_platform == "win32"
 wmi;        sys_platform == "win32"
+
+# ── Linux optional X11 hotkey grab (pip skips on Windows / macOS) ─────────────
+python-xlib; sys_platform == "linux"
 
 # ── Documents, media & hardware readouts ──────────────────────────────────────
 # Every one of these is imported inside a try/except at the point of use, so a
