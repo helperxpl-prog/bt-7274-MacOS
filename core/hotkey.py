@@ -34,7 +34,8 @@ import threading
 import time
 from typing import Callable
 
-_OS = platform.system()
+# Platform OS name is queried dynamically via platform.system() inside methods so
+# runtime state and mocked unit tests stay accurate across platforms.
 
 # The default chord. Ctrl+Space is free in most desktop environments and is the
 # same finger shape on every keyboard layout, which matters for a worldwide app.
@@ -157,14 +158,15 @@ class GlobalHotkeyManager:
     def start(self) -> tuple[str, str]:
         self.stop()
         self._stop.clear()
+        os_name = platform.system()
 
-        if _OS == "Windows":
+        if os_name == "Windows":
             ok, msg = self._start_windows()
             self._scope = "global" if ok else "window"
             self._status_msg = msg
             return self._scope, msg
 
-        if _OS == "Linux":
+        if os_name == "Linux":
             import os
             is_wayland = (
                 os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland"
@@ -194,7 +196,7 @@ class GlobalHotkeyManager:
             )
             return self._scope, self._status_msg
 
-        if _OS == "Darwin":
+        if os_name == "Darwin":
             self._scope = "window"
             self._status_msg = f"{self._chord}: macOS in-app + menu bar shortcut active"
             return self._scope, self._status_msg
@@ -205,7 +207,7 @@ class GlobalHotkeyManager:
 
     def stop(self) -> None:
         self._stop.set()
-        if _OS == "Windows" and self._win_tid:
+        if platform.system() == "Windows" and self._win_tid:
             try:
                 import ctypes
                 ctypes.windll.user32.PostThreadMessageW(self._win_tid, 0x0012, 0, 0)  # WM_QUIT
@@ -401,7 +403,7 @@ class PushToTalk:
         """Begin watching. Returns the scope actually achieved."""
         self.stop()
         self._stop.clear()
-        if _OS == "Windows" and self._can_poll():
+        if platform.system() == "Windows" and self._can_poll():
             self._scope = "global"
             self._thread = threading.Thread(
                 target=self._poll_loop, name="push-to-talk", daemon=True)

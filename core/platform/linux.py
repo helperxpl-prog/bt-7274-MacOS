@@ -618,7 +618,8 @@ class LinuxPlatformAdapter(PlatformAdapter):
         return ActionResult(False, f"Unsupported or unavailable window action '{act}'.")
 
     def get_clipboard_text(self) -> str:
-        if self._is_wayland() and shutil.which("wl-paste"):
+        has_wl_paste = bool(shutil.which("wl-paste"))
+        if self._is_wayland() and has_wl_paste:
             ok, out = self._run(["wl-paste", "--no-newline"], timeout=0.6)
             if ok:
                 return out
@@ -630,6 +631,10 @@ class LinuxPlatformAdapter(PlatformAdapter):
             ok, out = self._run(["xsel", "--clipboard", "--output"], timeout=0.6)
             if ok:
                 return out
+        if not self._is_wayland() and has_wl_paste:
+            ok, out = self._run(["wl-paste", "--no-newline"], timeout=0.6)
+            if ok:
+                return out
         try:
             import pyperclip
             return pyperclip.paste() or ""
@@ -637,7 +642,8 @@ class LinuxPlatformAdapter(PlatformAdapter):
             return ""
 
     def set_clipboard_text(self, text: str) -> bool:
-        if self._is_wayland() and shutil.which("wl-copy"):
+        has_wl_copy = bool(shutil.which("wl-copy"))
+        if self._is_wayland() and has_wl_copy:
             ok, _ = self._run(["wl-copy", "--type", "text/plain;charset=utf-8"], timeout=1.0, input_text=text)
             if ok:
                 return True
@@ -649,6 +655,10 @@ class LinuxPlatformAdapter(PlatformAdapter):
             ok, _ = self._run(["xsel", "--clipboard", "--input"], timeout=1.0, input_text=text)
             if ok:
                 return True
+        if not self._is_wayland() and has_wl_copy:
+            ok, _ = self._run(["wl-copy", "--type", "text/plain;charset=utf-8"], timeout=1.0, input_text=text)
+            if ok:
+                return True
         try:
             import pyperclip
             pyperclip.copy(text)
@@ -657,8 +667,9 @@ class LinuxPlatformAdapter(PlatformAdapter):
             return False
 
     def get_selected_text(self, fallback_to_clipboard: bool = True) -> str:
+        has_wl_paste = bool(shutil.which("wl-paste"))
         # 1. Wayland primary selection
-        if self._is_wayland() and shutil.which("wl-paste"):
+        if self._is_wayland() and has_wl_paste:
             ok, out = self._run(["wl-paste", "--primary", "--no-newline"], timeout=0.5)
             if ok and out.strip():
                 return out
@@ -669,6 +680,10 @@ class LinuxPlatformAdapter(PlatformAdapter):
                 return out
         if shutil.which("xsel"):
             ok, out = self._run(["xsel", "--primary", "--output"], timeout=0.5)
+            if ok and out.strip():
+                return out
+        if not self._is_wayland() and has_wl_paste:
+            ok, out = self._run(["wl-paste", "--primary", "--no-newline"], timeout=0.5)
             if ok and out.strip():
                 return out
         return self.get_clipboard_text() if fallback_to_clipboard else ""

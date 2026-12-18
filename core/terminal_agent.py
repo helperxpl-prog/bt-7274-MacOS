@@ -95,8 +95,8 @@ _READONLY_SUBCOMMANDS: dict[str, set[str]] = {
     "winget": {"list", "show", "search", "--info", "--version"},
     "ydotool": {"--help"},
     "launchctl": {"list", "print"},
-    "python": {"--version", "-V"},
-    "python3": {"--version", "-V"},
+    "python": {"--version", "-v"},
+    "python3": {"--version", "-v"},
     "node": {"--version", "-v"},
     "cargo": {"--version"},
     "rustc": {"--version"},
@@ -186,17 +186,39 @@ def _split_pipeline_segments(command: str) -> Optional[list[str]]:
     return segments
 
 
+def _split_command_tokens(seg: str, posix: Optional[bool] = None) -> list[str]:
+    """Split a command segment into argv tokens without leaving literal outer quotes on Windows."""
+    is_posix = (os.name != "nt") if posix is None else bool(posix)
+    raw = shlex.split(seg, posix=is_posix)
+    if is_posix:
+        return raw
+    cleaned: list[str] = []
+    for tok in raw:
+        if len(tok) >= 2 and ((tok[0] == '"' and tok[-1] == '"') or (tok[0] == "'" and tok[-1] == "'")):
+            tok = tok[1:-1]
+        cleaned.append(tok)
+    return cleaned
+
+
+def _norm_prog_name(raw_tok: str) -> str:
+    """Normalize an executable path or command token to a lowercase base name (stripping .exe/.cmd/.bat)."""
+    name = os.path.basename((raw_tok or "").replace("\\", "/")).lower()
+    if name not in _READONLY_CMDS and name.endswith((".exe", ".cmd", ".bat")):
+        return name[:-4]
+    return name
+
+
 def _is_segment_readonly(seg: str) -> bool:
     """Strictly verify a single non-piped command segment is read-only safe."""
     try:
-        tokens = shlex.split(seg, posix=(os.name != "nt"))
+        tokens = _split_command_tokens(seg)
     except ValueError:
         return False
     if not tokens:
         return False
 
-    # Strip leading `--user` etc. stays in args
-    prog = Path(tokens[0]).name.lower()
+    # Normalize binary name across Windows/POSIX paths (e.g. "C:\...\python.exe" -> "python")
+    prog = _norm_prog_name(tokens[0])
     args = [a.lower() for a in tokens[1:]]
 
     # Reject write/delete flags in tools like find / sed / awk / powershell / git config
@@ -370,15 +392,21 @@ def run_readonly_diagnostic(
         kw["creationflags"] = _CREATE_NO_WINDOW
 
     try:
-        # Execute PowerShell read-only cmdlets cleanly on Windows
-        first_prog = Path(shlex.split(segs[0], posix=(os.name != "nt"))[0]).name.lower()
+        # Execute PowerShell / cmd builtins cleanly on Windows
+        first_tokens = _split_command_tokens(segs[0])
+        first_prog = _norm_prog_name(first_tokens[0]) if first_tokens else ""
         if sys.platform == "win32" and (first_prog.startswith("get-") or first_prog in ("test-path", "select-string") or len(segs) > 1):
             proc = subprocess.run(
                 ["powershell", "-NoProfile", "-NonInteractive", "-Command", command],
                 **kw,
             )
+        elif sys.platform == "win32" and first_prog in ("dir", "ver", "type"):
+            proc = subprocess.run(
+                ["cmd", "/d", "/c", command],
+                **kw,
+            )
         elif len(segs) == 1:
-            argv = shlex.split(segs[0], posix=(os.name != "nt"))
+            argv = first_tokens
             proc = subprocess.run(argv, **kw)
         else:
             # Safe POSIX read-only pipeline (each segment already validated Tier 1)

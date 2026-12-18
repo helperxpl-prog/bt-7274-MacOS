@@ -81,7 +81,8 @@ class TestPlatformAdapters(unittest.TestCase):
                 return mock.Mock(returncode=0, stdout="", stderr="")
             return mock.Mock(returncode=0, stdout="", stderr="")
 
-        with mock.patch("core.platform.linux.shutil.which", side_effect=fake_which), \
+        with mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "wayland", "WAYLAND_DISPLAY": "wayland-0"}, clear=False), \
+             mock.patch("core.platform.linux.shutil.which", side_effect=fake_which), \
              mock.patch("core.platform.linux.subprocess.run", side_effect=fake_run), \
              mock.patch("core.platform.linux.psutil.Process", return_value=fake_proc):
             win = adapter.get_active_window()

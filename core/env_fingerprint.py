@@ -166,10 +166,16 @@ def collect_env_fingerprint(
             if _CACHED_FP is not None and (now - _CACHED_AT) < _CACHE_TTL_SECONDS:
                 return _CACHED_FP
 
-    sys_name = std_platform.system().lower()
-    if sys_name == "windows" or sys.platform == "win32":
+    sys_name = (std_platform.system() or "").strip().lower()
+    if sys_name == "windows":
         os_name = "windows"
-    elif sys_name == "darwin" or sys.platform == "darwin":
+    elif sys_name == "darwin":
+        os_name = "darwin"
+    elif sys_name == "linux":
+        os_name = "linux"
+    elif sys.platform == "win32":
+        os_name = "windows"
+    elif sys.platform == "darwin":
         os_name = "darwin"
     else:
         os_name = "linux"

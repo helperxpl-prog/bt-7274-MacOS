@@ -177,6 +177,18 @@ class TestRiskClassifierAndDiagnostics(unittest.TestCase):
         self.assertEqual(ok_diag.exit_code, 0)
         self.assertIn("Python", (ok_diag.stdout + ok_diag.stderr))
 
+        # Windows quoted .exe path parsing (simulates os.name == 'nt' / posix=False)
+        from core.terminal_agent import _split_command_tokens
+        with mock.patch("core.terminal_agent.os.name", "nt"):
+            toks = _split_command_tokens(r'"C:\Program Files\Python311\python.exe" --version')
+            self.assertEqual(toks, [r"C:\Program Files\Python311\python.exe", "--version"])
+            r_win_py = classify_command(r'"C:\Program Files\Python311\python.exe" --version')
+            self.assertEqual(r_win_py.tier, 1)
+            self.assertTrue(r_win_py.readonly_safe)
+            r_win_exec = classify_command(r'"C:\Program Files\Python311\python.exe" -c "import os"')
+            self.assertGreater(r_win_exec.tier, 1)
+            self.assertFalse(r_win_exec.readonly_safe)
+
 
 class TestLiveTyperAndKillSwitch(unittest.TestCase):
     def setUp(self):
