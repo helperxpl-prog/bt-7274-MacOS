@@ -462,6 +462,18 @@ class TestHotkeyProtocolsHealthAudio(unittest.TestCase):
 
             warnings_tick2 = pm.check_guard_once()
             self.assertTrue(any(w.kind == "runaway" for w in warnings_tick2))
+            self.assertFalse(any(w.kind == "ram" for w in warnings_tick2))
+
+            # Fresh VM boot (<300s uptime) must still emit first-seen guard warnings.
+            with mock.patch("core.protocols.time.monotonic", return_value=45.0):
+                pm_fresh_boot = ProtocolManager()
+                low_uptime_w1 = pm_fresh_boot.check_guard_once()
+                self.assertTrue(any(w.kind == "ram" for w in low_uptime_w1))
+                self.assertTrue(any(w.kind == "thermal" for w in low_uptime_w1))
+                self.assertTrue(any(w.kind == "battery" for w in low_uptime_w1))
+                low_uptime_w2 = pm_fresh_boot.check_guard_once()
+                self.assertTrue(any(w.kind == "runaway" for w in low_uptime_w2))
+                self.assertFalse(any(w.kind == "ram" for w in low_uptime_w2))
 
             fake_player = mock.Mock()
             out = protocol_control({"action": "status"}, player=fake_player)
