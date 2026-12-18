@@ -6,9 +6,13 @@ from __future__ import annotations
 
 import json
 import os
+import sys
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("BT_DISABLE_BG_METRICS", "1")
+
 import platform as std_platform
 import stat
-import sys
 import tempfile
 import types
 import unittest
