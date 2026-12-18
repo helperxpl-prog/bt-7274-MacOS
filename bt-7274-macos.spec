@@ -88,7 +88,7 @@ try:
 except Exception:
     pass
 
-for pkg in ("actions", "core", "plugins", "memory", "dashboard", "google.genai"):
+for pkg in ("actions", "core", "plugins", "memory", "dashboard", "google.genai", "httpx"):
     try:
         p_datas, p_bins, p_hidden = collect_all(pkg)
         datas += p_datas
@@ -96,6 +96,19 @@ for pkg in ("actions", "core", "plugins", "memory", "dashboard", "google.genai")
         hiddenimports += p_hidden
     except Exception:
         hiddenimports += collect_submodules(pkg)
+
+_EXCLUDED_PKGS = ["winreg", "winsound", "pycaw", "comtypes", "wmi", "win10toast", "Xlib"]
+try:
+    import aiohttp as _aio_chk
+    if hasattr(_aio_chk, "ClientConnectorError"):
+        p_datas, p_bins, p_hidden = collect_all("aiohttp")
+        datas += p_datas
+        binaries += p_bins
+        hiddenimports += p_hidden
+    else:
+        _EXCLUDED_PKGS.append("aiohttp")
+except Exception:
+    _EXCLUDED_PKGS.append("aiohttp")
 
 for sub_pkg in ("fastapi", "uvicorn", "starlette", "pydantic"):
     try:
@@ -118,7 +131,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["winreg", "winsound", "pycaw", "comtypes", "wmi", "win10toast", "Xlib"],
+    excludes=_EXCLUDED_PKGS,
     noarchive=False,
 )
 pyz = PYZ(a.pure)
