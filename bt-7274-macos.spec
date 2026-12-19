@@ -45,6 +45,9 @@ hiddenimports = [
     "core.workspace_safety",
     "core.workspace_engine",
     "core.cross_app_bridge",
+    "core.memory_engine",
+    "core.intent_router",
+    "sqlite3",
     "actions.terminal_agent",
     "actions.workspace_tools",
     "docx",
@@ -79,6 +82,14 @@ if sounds_dir.exists():
 static_dir = ROOT / "dashboard" / "static"
 if static_dir.exists():
     datas.append((str(static_dir), "dashboard/static"))
+
+try:
+    cv_datas, cv_bins, cv_hidden = collect_all("cv2")
+    datas += cv_datas
+    binaries += cv_bins
+    hiddenimports += cv_hidden
+except Exception:
+    pass
 
 try:
     mp_datas, mp_bins, mp_hidden = collect_all("mediapipe")

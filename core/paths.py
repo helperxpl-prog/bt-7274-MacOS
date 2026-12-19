@@ -126,6 +126,33 @@ def get_memory_path() -> Path:
     return get_memory_dir() / "long_term.json"
 
 
+def get_memory_db_path() -> Path:
+    """OS-agnostic persistent SQLite memory database path.
+
+    - Linux:   ~/.local/share/bt-7274/memory.db (respects XDG_DATA_HOME)
+    - Windows: %APPDATA%\\BT-7274\\memory.db
+    - macOS:   ~/Library/Application Support/BT-7274/memory.db
+    """
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming"))
+        d = base / "BT-7274"
+    elif sys.platform == "darwin":
+        d = Path.home() / "Library" / "Application Support" / "BT-7274"
+    else:
+        xdg_data = os.environ.get("XDG_DATA_HOME")
+        base = Path(xdg_data) if xdg_data else (Path.home() / ".local" / "share")
+        d = base / "bt-7274"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / "memory.db"
+
+
+def get_captures_dir() -> Path:
+    """Return rolling temporary capture directory under user data dir."""
+    d = get_user_data_dir() / "captures"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def get_logs_dir() -> Path:
     d = get_user_config_dir() / "logs"
     d.mkdir(parents=True, exist_ok=True)

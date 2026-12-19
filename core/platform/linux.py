@@ -1032,7 +1032,16 @@ class LinuxPlatformAdapter(PlatformAdapter):
                     data = Path(target).read_bytes()
                     return compress_image_bytes(data, "PNG")
 
-            # 3. MSS fallback (X11 / XWayland)
+            # 3. xdg-desktop-portal Screenshot API fallback (Wayland compositors without spectacle/grim)
+            if self._is_wayland() and shutil.which("gdbus"):
+                portal_bytes = self._capture_xdg_portal()
+                if portal_bytes:
+                    comp, mime = compress_image_bytes(portal_bytes, "PNG")
+                    if out_path is not None:
+                        out_path.write_bytes(comp)
+                    return comp, mime
+
+            # 4. MSS fallback (X11 / XWayland)
             return self._capture_mss()
         finally:
             if tmp_path and os.path.exists(tmp_path):
@@ -1040,6 +1049,36 @@ class LinuxPlatformAdapter(PlatformAdapter):
                     os.unlink(tmp_path)
                 except OSError:
                     pass
+
+    def _capture_xdg_portal(self) -> Optional[bytes]:
+        """Best-effort xdg-desktop-portal Screenshot call via gdbus."""
+        try:
+            ok, out = self._run(
+                [
+                    "gdbus", "call", "--session",
+                    "--dest", "org.freedesktop.portal.Desktop",
+                    "--object-path", "/org/freedesktop/portal/desktop",
+                    "--method", "org.freedesktop.portal.Screenshot.Screenshot",
+                    "", "{'interactive': <false>}",
+                ],
+                timeout=3.0,
+            )
+            if not ok or "objectpath" not in (out or ""):
+                return None
+            m = re.search(r"file://([^'\"\s]+)", out or "")
+            if m:
+                import urllib.parse
+                uri_path = Path(urllib.parse.unquote(m.group(1)))
+                if uri_path.exists() and uri_path.stat().st_size >= 500:
+                    data = uri_path.read_bytes()
+                    try:
+                        uri_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                    return data
+        except Exception:
+            pass
+        return None
 
     # ── Telemetry ─────────────────────────────────────────────────────────────
 

@@ -489,13 +489,9 @@ class DarwinPlatformAdapter(PlatformAdapter):
         m = (mode or "fullscreen").strip().lower()
         tmp = out_path or Path(tempfile.gettempdir()) / f"bt_cap_{time.monotonic_ns()}.png"
         if shutil.which("screencapture"):
-            cmd = ["screencapture", "-x"]
-            if m == "active":
-                # Best-effort front window or fullscreen fallback
-                ok, _ = self._run(cmd + [str(tmp)], timeout=5.0)
-            else:
-                ok, _ = self._run(cmd + [str(tmp)], timeout=5.0)
-            if ok and tmp.exists():
+            cmd = ["screencapture", "-x", str(tmp)]
+            ok, err_out = self._run(cmd, timeout=5.0)
+            if ok and tmp.exists() and tmp.stat().st_size >= 500:
                 raw = tmp.read_bytes()
                 comp, mime = compress_image_bytes(raw, "PNG")
                 if out_path is not None and mime == "image/jpeg":
@@ -503,6 +499,11 @@ class DarwinPlatformAdapter(PlatformAdapter):
                 elif out_path is None:
                     tmp.unlink(missing_ok=True)
                 return comp, mime
+            low_err = (err_out or "").lower()
+            if "permission" in low_err or "denied" in low_err or "not permitted" in low_err or "could not create image" in low_err:
+                raise RuntimeError(
+                    "macOS Screen Recording permission required: System Settings -> Privacy & Security -> Screen Recording."
+                )
         img_bytes, mime = self._capture_mss()
         if out_path is not None and img_bytes:
             out_path.write_bytes(img_bytes)

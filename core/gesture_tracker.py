@@ -1374,36 +1374,68 @@ class GestureTracker:
     def _worker_loop(self) -> None:
         try:
             self._reading_from_vcam = False
-            if sys.platform == "win32":
-                self._cap = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW)
-                if not self._cap.isOpened() and self.camera_index != 0:
-                    self._cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
-                if not self._cap.isOpened():
+            if not hasattr(cv2, "VideoCapture"):
+                self._running = False
+                cv2_file = getattr(cv2, "__file__", None) or "<namespace/unknown>"
+                cv2_ver = getattr(cv2, "__version__", None) or "<unknown>"
+                if self.on_log:
+                    self.on_log(
+                        f"ERR: Broken OpenCV (cv2) module missing VideoCapture "
+                        f"(__file__={cv2_file}, __version__={cv2_ver}). "
+                        f"Reinstall single package: pip uninstall opencv-python && pip install opencv-contrib-python"
+                    )
+                return
+            try:
+                from core.camera_devices import open_camera
+                self._cap, self._reading_from_vcam = open_camera(
+                    self.camera_index, width=640, height=480, fps=30
+                )
+                if self._reading_from_vcam and self.on_log:
+                    self.on_log("SYS: Primary camera busy; attached to virtual loopback (/dev/video10).")
+            except Exception:
+                if sys.platform == "win32":
                     self._cap = cv2.VideoCapture(self.camera_index)
-            elif sys.platform == "darwin":
-                # macOS AVFoundation camera backend
-                cap_backend = getattr(cv2, "CAP_AVFOUNDATION", cv2.CAP_ANY)
-                self._cap = cv2.VideoCapture(self.camera_index, cap_backend)
-                if not self._cap.isOpened() and self.camera_index != 0:
-                    self._cap = cv2.VideoCapture(0, cap_backend)
-                if not self._cap.isOpened():
+                    if (self._cap is None or not self._cap.isOpened()) and self.camera_index != 0:
+                        if self._cap is not None:
+                            self._cap.release()
+                        self._cap = cv2.VideoCapture(0)
+                    if self._cap is None or not self._cap.isOpened():
+                        if self._cap is not None:
+                            self._cap.release()
+                        cap_backend = getattr(cv2, "CAP_DSHOW", cv2.CAP_ANY)
+                        self._cap = cv2.VideoCapture(self.camera_index, cap_backend)
+                elif sys.platform == "darwin":
+                    cap_backend = getattr(cv2, "CAP_AVFOUNDATION", cv2.CAP_ANY)
+                    self._cap = cv2.VideoCapture(self.camera_index, cap_backend)
+                    if (self._cap is None or not self._cap.isOpened()) and self.camera_index != 0:
+                        if self._cap is not None:
+                            self._cap.release()
+                        self._cap = cv2.VideoCapture(0, cap_backend)
+                    if self._cap is None or not self._cap.isOpened():
+                        if self._cap is not None:
+                            self._cap.release()
+                        self._cap = cv2.VideoCapture(self.camera_index)
+                else:
                     self._cap = cv2.VideoCapture(self.camera_index)
-            else:
-                self._cap = cv2.VideoCapture(self.camera_index)
-                if not self._cap.isOpened() and self.camera_index != 0:
-                    # Try fallback index 0
-                    self._cap = cv2.VideoCapture(0)
+                    if self._cap is None or not self._cap.isOpened():
+                        if self._cap is not None:
+                            self._cap.release()
+                        v4l2 = getattr(cv2, "CAP_V4L2", cv2.CAP_ANY)
+                        self._cap = cv2.VideoCapture(self.camera_index, v4l2)
+                    if (self._cap is None or not self._cap.isOpened()) and self.camera_index != 0:
+                        if self._cap is not None:
+                            self._cap.release()
+                        self._cap = cv2.VideoCapture(0)
+                    if (self._cap is None or not self._cap.isOpened()) and os.path.exists("/dev/video10"):
+                        if self._cap is not None:
+                            self._cap.release()
+                        self._cap = cv2.VideoCapture("/dev/video10")
+                        if self._cap.isOpened():
+                            self._reading_from_vcam = True
+                            if self.on_log:
+                                self.on_log("SYS: Primary camera busy; attached to virtual loopback (/dev/video10).")
 
-                # Fallback: if physical camera /dev/video0 is in use by another app or nvbroadcast,
-                # attach to virtual loopback /dev/video10
-                if not self._cap.isOpened() and os.path.exists("/dev/video10"):
-                    self._cap = cv2.VideoCapture("/dev/video10")
-                    if self._cap.isOpened():
-                        self._reading_from_vcam = True
-                        if self.on_log:
-                            self.on_log("SYS: Primary camera busy; attached to virtual loopback (/dev/video10).")
-
-            if not self._cap.isOpened():
+            if self._cap is None or not self._cap.isOpened():
                 self._running = False
                 if self.on_log:
                     self.on_log("ERR: Cannot open webcam device for gesture control (camera busy or disconnected).")
@@ -1421,7 +1453,12 @@ class GestureTracker:
                 self._running = False
         except Exception as e:
             if self.on_log:
-                self.on_log(f"ERR: Gesture tracker loop failed: {e}")
+                cv2_file = getattr(cv2, "__file__", None) or "<namespace/unknown>"
+                cv2_ver = getattr(cv2, "__version__", None) or "<unknown>"
+                self.on_log(
+                    f"ERR: Gesture tracker loop failed: {e} "
+                    f"(cv2={cv2_ver}, path={cv2_file})"
+                )
         finally:
             if self._cap:
                 try:

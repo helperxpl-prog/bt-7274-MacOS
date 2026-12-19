@@ -59,7 +59,7 @@ echo "[3/4] Installing dependencies from requirements.txt..."
 "$DIR/venv/bin/pip" install --upgrade pip setuptools wheel
 "$DIR/venv/bin/pip" install -r "$DIR/requirements.txt" || {
     echo "[WARN] Standard install had warnings. Installing essential fallback packages..."
-    "$DIR/venv/bin/pip" install sounddevice numpy opencv-python Pillow edge-tts google-genai
+    "$DIR/venv/bin/pip" install sounddevice numpy opencv-contrib-python Pillow edge-tts google-genai
 }
 
 # 4. Permissions check & summary
