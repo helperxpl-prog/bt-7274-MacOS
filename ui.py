@@ -3000,12 +3000,17 @@ class SetupOverlay(QWidget):
         self._start_scan()
 
     def _on_provider_changed(self):
-        from memory.config_manager import PROVIDER_DEFAULTS, get_provider_api_key
+        from memory.config_manager import GEMINI_MODEL_PRESETS, PROVIDER_DEFAULTS, get_provider_api_key
         p = self._provider_combo.currentData() or "gemini"
         meta = PROVIDER_DEFAULTS.get(p, PROVIDER_DEFAULTS["gemini"])
         self._url_input.setText(meta.get("base_url", ""))
         self._model_combo.clear()
-        self._model_combo.addItem(meta.get("model", ""))
+        if p == "gemini":
+            for gm in GEMINI_MODEL_PRESETS:
+                self._model_combo.addItem(gm)
+            self._model_combo.setCurrentText(meta.get("model", ""))
+        else:
+            self._model_combo.addItem(meta.get("model", ""))
         for srv in self._scan_results:
             if srv.get("provider") == p and (srv.get("online") or srv.get("reachable")):
                 for m in srv.get("models", []):
@@ -3682,12 +3687,17 @@ class CustomizeOverlay(QWidget):
         self._ai_start_scan()
 
     def _ai_on_provider_pick(self):
-        from memory.config_manager import PROVIDER_DEFAULTS, get_provider_api_key
+        from memory.config_manager import GEMINI_MODEL_PRESETS, PROVIDER_DEFAULTS, get_provider_api_key
         p = self._ai_provider_combo.currentData() or "gemini"
         meta = PROVIDER_DEFAULTS.get(p, PROVIDER_DEFAULTS["gemini"])
         self._ai_url_input.setText(meta.get("base_url", ""))
         self._ai_model_combo.clear()
-        self._ai_model_combo.addItem(meta.get("model", ""))
+        if p == "gemini":
+            for gm in GEMINI_MODEL_PRESETS:
+                self._ai_model_combo.addItem(gm)
+            self._ai_model_combo.setCurrentText(meta.get("model", ""))
+        else:
+            self._ai_model_combo.addItem(meta.get("model", ""))
         for srv in self._ai_scan_results:
             if srv.get("provider") == p and (srv.get("online") or srv.get("reachable")):
                 for m in srv.get("models", []):
