@@ -45,6 +45,7 @@ hiddenimports = [
     "core.workspace_safety",
     "core.workspace_engine",
     "core.cross_app_bridge",
+    "core.media_controller",
     "core.memory_engine",
     "core.intent_router",
     "sqlite3",
