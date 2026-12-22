@@ -63,6 +63,7 @@ _DEBOUNCE_S = 0.06
 # Alt+Shift+B is a quick 3-key chord unbound by default across Windows 10/11,
 # Linux DEs (KDE Plasma/KWin/KRunner, GNOME, Hyprland, Xfce), macOS, browsers, and IDEs.
 DEFAULT_GLOBAL_HOTKEY = "Alt+Shift+B"
+DEFAULT_MUTE_HOTKEY   = "Alt+Shift+M"
 
 _WIN_MODS = {
     "alt": 0x0001,
@@ -123,9 +124,11 @@ class GlobalHotkeyManager:
       so the Qt window shortcut & system tray carry invocation cleanly.
     """
 
-    def __init__(self, on_trigger: Callable[[], None], chord: str = DEFAULT_GLOBAL_HOTKEY):
+    def __init__(self, on_trigger: Callable[[], None], chord: str = DEFAULT_GLOBAL_HOTKEY,
+                 hotkey_id: int = 0xB774):
         self._on_trigger = on_trigger
         self._chord = normalize_qt_hotkey(chord)
+        self._hotkey_id = int(hotkey_id)
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._win_tid: int = 0
@@ -243,7 +246,7 @@ class GlobalHotkeyManager:
             self._win_tid = int(kernel32.GetCurrentThreadId())
             msg = wintypes.MSG()
             user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 0)
-            hotkey_id = 0xB774
+            hotkey_id = self._hotkey_id
             if not user32.RegisterHotKey(None, hotkey_id, mod_mask, vk):
                 err = kernel32.GetLastError()
                 status_box["ok"] = False

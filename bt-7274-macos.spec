@@ -12,6 +12,7 @@ hiddenimports = [
     "PyQt6.QtCore",
     "PyQt6.QtGui",
     "PyQt6.QtWidgets",
+    "PyQt6.QtSvg",
     "sounddevice",
     "cv2",
     "numpy",
@@ -45,7 +46,9 @@ hiddenimports = [
     "core.workspace_safety",
     "core.workspace_engine",
     "core.cross_app_bridge",
+    "core.camera_manager",
     "core.media_controller",
+    "core.presence_monitor",
     "core.memory_engine",
     "core.intent_router",
     "sqlite3",
@@ -65,6 +68,8 @@ asset_files = [
     ("config/chassis_backdrop.png", "config"),
     ("config/srs_delta_logo.png", "config"),
     ("config/srs_badge.png", "config"),
+    ("config/srs_engraved.png", "config"),
+    ("config/srs_emblem.svg", "config"),
     ("config/hand_landmarker.task", "config"),
     ("core/prompt.txt", "core"),
     ("core/face_model.obj", "core"),
@@ -89,6 +94,13 @@ try:
     datas += cv_datas
     binaries += cv_bins
     hiddenimports += cv_hidden
+except Exception:
+    pass
+try:
+    import cv2 as _cv2_hc
+    _hc_xml = Path(_cv2_hc.data.haarcascades) / "haarcascade_frontalface_default.xml"
+    if _hc_xml.exists():
+        datas.append((str(_hc_xml), "cv2/data"))
 except Exception:
     pass
 
