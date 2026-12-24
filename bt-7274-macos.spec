@@ -28,6 +28,14 @@ hiddenimports = [
     "miniaudio",
     "mss",
     "pyperclip",
+    "yaml",
+    "core.skills",
+    "core.skills.models",
+    "core.skills.loader",
+    "core.skills.registry",
+    "core.skills.router",
+    "core.skills.runtime",
+    "core.skills.creator",
     "core.platform",
     "core.platform.base",
     "core.platform.darwin",
@@ -107,6 +115,10 @@ for src_rel, dst_rel in asset_files:
 sounds_dir = ROOT / "config" / "sounds"
 if sounds_dir.exists():
     datas.append((str(sounds_dir), "config/sounds"))
+
+builtin_skills_dir = ROOT / "core" / "skills" / "builtin_skills"
+if builtin_skills_dir.exists():
+    datas.append((str(builtin_skills_dir), "core/skills/builtin_skills"))
 
 try:
     cv_datas, cv_bins, cv_hidden = collect_all("cv2")
