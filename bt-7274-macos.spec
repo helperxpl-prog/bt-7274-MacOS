@@ -31,6 +31,29 @@ hiddenimports = [
     "core.platform",
     "core.platform.base",
     "core.platform.darwin",
+    "core.platform_adapter",
+    "core.undo",
+    "core.undo.ledger",
+    "core.context",
+    "core.context.persona_router",
+    "core.audio",
+    "core.audio.ducking_guard",
+    "core.tasks",
+    "core.tasks.mission_control",
+    "core.tools",
+    "core.tools.schemas",
+    "core.tools.router",
+    "core.tools.arduino_tool",
+    "core.tools.arduino_sanity",
+    "core.tools.retry_loop",
+    "core.vision",
+    "core.vision.screen_capture",
+    "core.vision.point_to_ask",
+    "core.vision.selection_overlay",
+    "core.qol",
+    "core.qol.clipboard_copilot",
+    "core.qol.cpu_boost",
+    "core.qol.gaming_mode",
     "core.mac_input",
     "core.ai_router",
     "core.secrets_store",
@@ -85,10 +108,6 @@ sounds_dir = ROOT / "config" / "sounds"
 if sounds_dir.exists():
     datas.append((str(sounds_dir), "config/sounds"))
 
-static_dir = ROOT / "dashboard" / "static"
-if static_dir.exists():
-    datas.append((str(static_dir), "dashboard/static"))
-
 try:
     cv_datas, cv_bins, cv_hidden = collect_all("cv2")
     datas += cv_datas
@@ -112,7 +131,7 @@ try:
 except Exception:
     pass
 
-for pkg in ("actions", "core", "plugins", "memory", "dashboard", "google.genai", "httpx"):
+for pkg in ("actions", "core", "plugins", "memory", "google.genai", "httpx"):
     try:
         p_datas, p_bins, p_hidden = collect_all(pkg)
         datas += p_datas
@@ -121,7 +140,7 @@ for pkg in ("actions", "core", "plugins", "memory", "dashboard", "google.genai",
     except Exception:
         hiddenimports += collect_submodules(pkg)
 
-_EXCLUDED_PKGS = ["winreg", "winsound", "pycaw", "comtypes", "wmi", "win10toast", "Xlib"]
+_EXCLUDED_PKGS = ["winreg", "winsound", "pycaw", "comtypes", "wmi", "win10toast", "Xlib", "tests"]
 try:
     import aiohttp as _aio_chk
     if hasattr(_aio_chk, "ClientConnectorError"):
@@ -134,7 +153,7 @@ try:
 except Exception:
     _EXCLUDED_PKGS.append("aiohttp")
 
-for sub_pkg in ("fastapi", "uvicorn", "starlette", "pydantic"):
+for sub_pkg in ("pydantic",):
     try:
         hiddenimports += collect_submodules(sub_pkg)
     except Exception:
