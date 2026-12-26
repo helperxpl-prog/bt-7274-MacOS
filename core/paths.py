@@ -69,7 +69,11 @@ def get_user_config_dir() -> Path:
         base = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming")))
         cfg_dir = base / "BT-7274"
     elif sys.platform == "darwin":
-        cfg_dir = Path.home() / "Library" / "Application Support" / "BT-7274"
+        xdg_cfg = os.environ.get("XDG_CONFIG_HOME")
+        if xdg_cfg:
+            cfg_dir = Path(xdg_cfg) / "bt-7274"
+        else:
+            cfg_dir = Path.home() / "Library" / "Application Support" / "BT-7274"
     else:
         xdg_cfg = os.environ.get("XDG_CONFIG_HOME")
         base = Path(xdg_cfg) if xdg_cfg else (Path.home() / ".config")
