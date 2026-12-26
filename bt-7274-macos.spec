@@ -40,6 +40,7 @@ hiddenimports = [
     "core.platform.base",
     "core.platform.darwin",
     "core.platform_adapter",
+    "core.os_launcher",
     "core.screen_context",
     "core.persona_beats",
     "core.self_knowledge",
